@@ -776,7 +776,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.66';
+const VERSIONE = '2.67';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2759,9 +2759,11 @@ document.addEventListener('click', ev => {
   const misura = () => {
     att = false;
     const sb = sonda.offsetHeight;                           // spazio della barretta di iPhone in basso
+    // durante il "rimbalzo" in cima o in fondo iOS dà misure falsate: niente correzione
+    if (scrollY < 0 || vv.offsetTop < 0 || scrollY + innerHeight > document.documentElement.scrollHeight + 1){ if (fix){ fix = 0; bar.style.setProperty('--barfix', '0px'); } return; }
     const giu = vv.offsetTop + vv.height - 10 - sb;          // dove dovrebbe finire la barra
     const ora = bar.getBoundingClientRect().bottom - fix;    // dove finirebbe senza correzione
-    const nuovo = Math.abs(giu - ora) > 6 ? Math.round(giu - ora) : 0;
+    const nuovo = giu - ora > 6 ? Math.round(giu - ora) : 0; // solo verso il basso: la barra non va mai spinta su
     if (nuovo !== fix){ fix = nuovo; bar.style.setProperty('--barfix', fix + 'px'); }
   };
   const presto = () => { if (!att){ att = true; requestAnimationFrame(misura); } };
