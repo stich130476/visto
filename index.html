@@ -1910,7 +1910,9 @@ function troModal(d){
     case 'Anno pieno': {
       const y = String(new Date().getFullYear()), mm = new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].filter(k => k.startsWith(y)).map(k => +k.slice(5, 7)));
       const M = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-      tx = `Nel ${y} hai visto qualcosa in <b>${mm.size} mesi su 12</b>: ${M.map((n, i) => mm.has(i + 1) ? `<b>${n}</b>` : `<span style="color:var(--mut2)">${n}</span>`).join(' · ')}. Il primo titolo di ogni mese:`;
+      const tutti = [...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)];
+      const pieni = [...new Set(tutti.map(k => k.slice(0, 4)))].filter(a => a !== y && new Set(tutti.filter(k => k.startsWith(a)).map(k => k.slice(5, 7))).size === 12).sort();
+      tx = `${pieni.length ? `Anno pieno già fatto nel <b>${pieni.join(', ')}</b>: tutti i 12 mesi. ` : ''}Nel ${y} hai visto qualcosa in <b>${mm.size} mesi su 12</b>: ${M.map((n, i) => mm.has(i + 1) ? `<b>${n}</b>` : `<span style="color:var(--mut2)">${n}</span>`).join(' · ')}. Il primo titolo di ogni mese:`;
       for (let i = 1; i <= 12; i++){ const k = `${y}-${String(i).padStart(2, '0')}`, f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => new Date(x.ts).toLocaleDateString('sv').startsWith(k));
         const nm = MESI[i - 1]; if (f && (!e || f.seenAt <= new Date(e.ts).toLocaleDateString('sv'))) rows.push(rM(f, `<b style="color:var(--a2)">${nm}</b> · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `<b style="color:var(--a2)">${nm}</b> · ${eTx(e)}`)); } break; }
   }
