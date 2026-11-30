@@ -776,7 +776,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.68';
+const VERSIONE = '2.69';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1234,7 +1234,10 @@ function renderIo(){
   const maxSerie = Math.max(0, ...ss.map(sh => Object.keys(sh.watched).length));
   const cinque = ss.filter(sh => sh.myRating === 5).length + seen.filter(m => m.rating === 5).length;
   const votati = ss.filter(sh => sh.myRating).length + seen.filter(m => m.rating).length;
-  const mesi = new Set(giorni.filter(g => g.startsWith(y)).map(g => g.slice(5, 7))).size;
+  const mesiAnno = a => new Set(giorni.filter(g => g.startsWith(a)).map(g => g.slice(5, 7))).size;
+  const mesi = Math.max(mesiAnno(y), ...[...new Set(giorni.map(g => g.slice(0, 4)))].map(mesiAnno)); // il miglior anno: un traguardo raggiunto non si perde a gennaio
+  const mk = [...new Set(giorni.map(g => g.slice(0, 7)))].sort(), nm = k => +k.slice(0, 4) * 12 + +k.slice(5, 7);
+  let mFila = 0, mRun = 0; mk.forEach((k, i) => { mRun = i && nm(k) - nm(mk[i - 1]) === 1 ? mRun + 1 : 1; mFila = Math.max(mFila, mRun); });
   const generi = Object.values(gen).filter(Boolean).length;
   const marN = mar?.[1].n || 0;
   // traguardo: [icona, nome, descrizione, raggiunto, valore attuale, obiettivo]
@@ -1255,7 +1258,7 @@ function renderIo(){
     ['🥇','Medaglie d\'oro', scala(medagliere(sfide()).ori, [[1,'🥇','Primo oro'],[3,'🏅','Tris d\'oro'],[6,'🎖️','Semestre d\'oro'],[12,'👑','Anno d\'oro']], g => `${g} mes${g === 1 ? 'e' : 'i'} tutto d'oro`)],
     ['🌍','Varietà', [T('🌍','Esploratore','6 generi diversi',generi,6), T('🧭','Onnivoro','tutti i 10 generi',generi,10)]]];
   const SINGLE = [T('🦉','Nottambulo','un episodio o un film dopo mezzanotte · film e serie TV',+notturno,1), T('⏱️','Puntuale','un episodio il giorno d\'uscita · solo serie TV',+puntuale,1),
-    T('⭐','Pignolo','25 voti dati · film e serie TV',votati,25), T('🌟','Cinque stelle','10 titoli da 5 stelle · film e serie TV',cinque,10), T('📅','Anno pieno','visioni in tutti i 12 mesi · film e serie TV',mesi,12)];
+    T('⭐','Pignolo','25 voti dati · film e serie TV',votati,25), T('🌟','Cinque stelle','10 titoli da 5 stelle · film e serie TV',cinque,10), T('🔁','Dodici mesi di fila','12 mesi consecutivi, anche a cavallo di due anni · film e serie TV',mFila,12), T('📅','Anno pieno','tutti i 12 mesi da gennaio a dicembre · film e serie TV',mesi,12)];
   const SF = sfide(); UI.sf = SF;
   SF.fisse.forEach(x => SINGLE.push(T(x.ic, x.t, x.sub + x.extra, x.cur, x.goal)));
   SINGLE.sort((a, b) => b[3] - a[3]);
@@ -1895,6 +1898,15 @@ function troModal(d){
     case 'Cinque stelle': {
       const l = [...ss.filter(sh => sh.myRating === 5).map(sh => rS(sh, 'serie', '★★★★★')), ...seen.filter(m => m.rating === 5).map(m => rM(m, m.year || 'film', '★★★★★'))];
       tx = `I tuoi <b>${l.length} titoli da cinque stelle</b>${ok ? '' : ` (ne servono ${g})`}:`; rows = l; break; }
+    case 'Dodici mesi di fila': {
+      const ks = [...new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].map(k => k.slice(0, 7)))].sort(), n = k => +k.slice(0, 4) * 12 + +k.slice(5, 7);
+      let best = [], run = []; ks.forEach((k, i) => { run = i && n(k) - n(ks[i - 1]) === 1 ? [...run, k] : [k]; if (run.length >= best.length) best = run; });
+      const oraK = new Date().toLocaleDateString('sv').slice(0, 7), prevK = (() => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - 1); return t.toLocaleDateString('sv').slice(0, 7); })();
+      const viva = run.length && [oraK, prevK].includes(run.at(-1)) ? run.length : 0;
+      const nomeM = k => `${MESI[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`;
+      tx = best.length ? `Il tuo record: <b>${best.length} mes${best.length === 1 ? 'e' : 'i'} di fila</b>, da ${nomeM(best[0])} a ${nomeM(best.at(-1))}.${viva ? ` La serie in corso è di <b>${viva} mes${viva === 1 ? 'e' : 'i'}</b>${viva < 12 ? `: guarda qualcosa ogni mese per arrivare a 12` : ''}.` : ' In questo momento nessuna serie in corso: ricomincia da questo mese.'} Il primo titolo di ogni mese del record:` : 'Guarda qualcosa ogni mese per 12 mesi di fila, anche a cavallo di due anni.';
+      best.slice(-12).forEach(k => { const f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => new Date(x.ts).toLocaleDateString('sv').startsWith(k));
+        const lab = `<b style="color:var(--a2)">${nomeM(k)}</b>`; if (f && (!e || f.seenAt <= new Date(e.ts).toLocaleDateString('sv'))) rows.push(rM(f, `${lab} · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `${lab} · ${eTx(e)}`)); }); break; }
     case 'Anno pieno': {
       const y = String(new Date().getFullYear()), mm = new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].filter(k => k.startsWith(y)).map(k => +k.slice(5, 7)));
       const M = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
