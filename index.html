@@ -1744,13 +1744,12 @@ function antoModal(n){
 /* ---------- DALLO STESSO UNIVERSO (2.71): spin-off, seguiti, prequel, saghe, serie ↔ film ----------
    Fonti: TMDB (collezioni dei film) + Wikidata (spin-off, seguiti, opere derivate, franchise, universi narrativi)
    + un piccolo elenco nostro per i collegamenti che mancano. Tutto in due direzioni, ricordato 14 giorni. */
-const UNIK = 'visto-universo';
+const UNIK = 'visto-universo2';
 const UNI_NOSTRI = [ // gruppi di titoli collegati che le fonti non conoscono ancora: ['tv'|'movie', id TMDB]
-  [['tv', 71446], ['tv', 215036], ['tv', 136430]],               // La casa di carta · Berlino · La casa di carta: Corea
   [['tv', 1405], ['tv', 131927], ['tv', 219937], ['tv', 259909]]  // Dexter · New Blood · Original Sin · Resurrection
 ];
-const UNI_REL = {spin:'Spin-off', orig:'Originale', seq:'Seguito', prev:'Precedente', saga:'Saga', uni:'Stesso universo', nostro:'Collegato'};
-const UNI_ORD = ['orig', 'spin', 'prev', 'seq', 'saga', 'nostro', 'uni'];
+const UNI_REL = {spin:'Spin-off', orig:'Originale', remake:'Remake', seq:'Seguito', prev:'Precedente', saga:'Saga', uni:'Stesso universo', nostro:'Collegato'};
+const UNI_ORD = ['orig', 'spin', 'prev', 'seq', 'saga', 'nostro', 'remake', 'uni'];
 async function wikidataUniverso(k, id){
   const prop = k === 'movie' ? 'P4947' : 'P4983';
   const q = `SELECT DISTINCT ?rel ?m ?t WHERE {
@@ -1780,10 +1779,16 @@ async function caricaUniverso(k, id){
     const c = await tmdb('/collection/' + m.belongs_to_collection.id); (c.parts || []).forEach(x => metti('movie', x.id, 'saga')); }).catch(() => {}));
   UNI_NOSTRI.forEach(g => { if (g.some(([kk, ii]) => kk === k && ii === id)) g.forEach(([kk, ii]) => metti(kk, ii, 'nostro')); });
   await Promise.all(lav);
-  let list = [...trovati.values()].sort((a, b) => UNI_ORD.indexOf(a.rel) - UNI_ORD.indexOf(b.rel)).slice(0, 24);
+  let list = [...trovati.values()].sort((a, b) => UNI_ORD.indexOf(a.rel) - UNI_ORD.indexOf(b.rel)).slice(0, 30);
+  const io = await tmdb(`/${k}/${id}`).catch(() => ({}));
   for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(async x => { try {
-    const d = await tmdb(`/${x.k}/${x.id}`); x.t = d.title || d.name || ''; x.p = d.poster_path || ''; x.y = (d.release_date || d.first_air_date || '').slice(0, 4); x.v = d.vote_count || 0; } catch(e){} }));
-  list = list.filter(x => x.t && (x.p || x.v > 20));
+    const d = await tmdb(`/${x.k}/${x.id}`); x.t = d.title || d.name || ''; x.p = d.poster_path || ''; x.y = (d.release_date || d.first_air_date || '').slice(0, 4); x.v = d.vote_count || 0;
+    x.adult = !!d.adult || /\b(xxx|porn|parody)\b/i.test((d.original_title || d.original_name || '') + ' ' + x.t);
+    // stessa storia rifatta in un altro paese (Metástasis, La casa di carta: Corea): è un remake, non uno spin-off
+    if (['spin', 'orig'].includes(x.rel) && x.k === k && io.original_language && d.original_language && d.original_language !== io.original_language) x.rel = 'remake';
+  } catch(e){} }));
+  list = list.filter(x => x.t && !x.adult && (x.p || x.v > 20)); // niente parodie per adulti né titoli fantasma
+  list.forEach(x => delete x.adult);
   // dentro lo stesso tipo di legame: in ordine di anno, così le saghe si leggono in sequenza
   list.sort((a, b) => UNI_ORD.indexOf(a.rel) - UNI_ORD.indexOf(b.rel) || (a.y || '9999').localeCompare(b.y || '9999'));
   cache[key] = {at:Date.now(), list}; const ks = Object.keys(cache);
