@@ -47,6 +47,7 @@ img{display:block}
 .wp{aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:#1a1626;box-shadow:0 10px 30px rgba(0,0,0,.5);flex:none;position:relative}
 .wp img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
 .wp img.ok{opacity:1}
+.wp img.subito{transition:none}
 .wp.fake{display:flex;align-items:flex-end;padding:10px;font:600 13px/1.15 var(--serif);color:rgba(255,255,255,.85)}
 .veil{position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 48%,rgba(7,6,11,.35),rgba(7,6,11,.92) 80%),linear-gradient(180deg,rgba(7,6,11,.55),rgba(7,6,11,.1) 35%,rgba(7,6,11,.95) 88%)}
 .intro-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 28px calc(56px + var(--sb));text-align:center}
@@ -776,7 +777,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.69';
+const VERSIONE = '2.70';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2946,7 +2947,7 @@ async function posterPool(){
 }
 function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function buildWall(list){
-  const mine = [...Object.values(D.series).map(s => showImg(s)), ...Object.values(D.movies).map(m => movImg(m))].filter(Boolean);
+  const mine = [...Object.values(D.series).map(s => showImg(s, 'w185')), ...Object.values(D.movies).map(m => movImg(m, 'w185'))].filter(Boolean); // per il muro bastano copertine piccole: 4 volte più leggere
   // con abbastanza titoli tuoi, il collage è fatto solo di quelli (serie e film visti, in lista o in corso), mescolati ogni volta
   const mieUniche = [...new Set(mine)];
   let pool = mieUniche.length >= 12 ? shuffle(mieUniche) : shuffle([...new Set([...mieUniche, ...list])]);
@@ -2957,13 +2958,19 @@ function buildWall(list){
     const col = [];
     for (let i = 0; i < per; i++){
       const k = (c * per + i + c * 3) % Math.max(1, pool.length) + (pool.length ? 0 : c * per + i);
-      col.push(pool.length ? `<div class="wp"><img src="${esc(pool[k % pool.length])}" alt="" onload="this.classList.add('ok')"></div>`
+      col.push(pool.length ? `<div class="wp"><img src="${esc(pool[k % pool.length])}" alt="" decoding="async"${c >= 2 && c <= 6 && i < 5 ? ' fetchpriority="high"' : ''} onload="this.classList.add('ok')"></div>`
         : `<div class="wp fake" style="background:linear-gradient(160deg,${PH_COL[k % 6]},#0d0b14)">${esc(FALLBACK[k % FALLBACK.length])}</div>`);
     }
     items = col.join('');
     html += `<div class="col ${c % 2 ? 'down' : ''}">${items}${items}</div>`;
   }
   wall.innerHTML = html;
+  wall.querySelectorAll('img').forEach(im => { if (im.complete && im.naturalWidth) im.classList.add('ok', 'subito'); }); // già sul telefono: niente dissolvenza
+}
+// Dopo l'avvio, in silenzio, il telefono si tiene le copertine del muro: al prossimo avvio compaiono subito
+function preparaCopertine(){
+  const urls = [...new Set([...Object.values(D.series).map(s => showImg(s, 'w185')), ...Object.values(D.movies).map(m => movImg(m, 'w185'))].filter(Boolean))];
+  navigator.serviceWorker?.ready.then(r => r.active?.postMessage({tipo:'prepara', urls})).catch(() => {});
 }
 function polvere(){ // granelli di polvere che danzano nel fascio di luce
   const el = $('#dust'); if (!el) return; let h = '';
@@ -3371,6 +3378,7 @@ document.addEventListener('wheel', e => {
   } else $('#intro').remove();
   await pull();
   if (C.ghToken && fissaPiatt()) save();
+  setTimeout(preparaCopertine, 6000);
   setTimeout(controllaImport, 1500);
   UI.vn = 0;
   caricaMM().then(() => { // voti arrivati di notte: alla prima apertura si mostrano subito
