@@ -214,6 +214,7 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .stars .half{background:linear-gradient(90deg,var(--stc) 50%,rgba(128,128,128,.3) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
 .btn.small{padding:9px 14px;font-size:14px;border-radius:12px}
+.acts .btn.small{flex:1 1 auto;min-width:max-content} /* se non ci stanno, vanno a capo invece di sovrapporsi */
 .btn:active{transform:scale(.97)}
 .btn svg{width:18px;height:18px;flex:none}
 
@@ -413,6 +414,9 @@ ol.steps li{margin-bottom:6px}
 .recrow{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:0 18px 6px;scrollbar-width:none}
 .recrow::-webkit-scrollbar{display:none}
 .recrow .pc-it{width:112px;flex:none}
+.uni .recrow{margin:12px -16px 0;padding:0 16px 4px}
+.uni .unisub{margin:-2px 0 0;white-space:normal}
+.uni .recwhy b{color:var(--a2);font-weight:700}
 .castrow{display:flex;gap:14px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}
 .castrow::-webkit-scrollbar{display:none}
 .cast{flex:none;width:80px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
@@ -777,7 +781,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.70';
+const VERSIONE = '2.71';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1451,6 +1455,7 @@ function showSheet(id, keep){
         return `<div class="svlist"><p class="lbl" style="margin:4px 0 2px">Stagione per stagione${vv.length > 1 ? ` · media ${media.toFixed(1).replace('.', ',')}` : ''}</p>${l.map(([n, v]) => `<div class="set" data-act="rateSeason" data-id="${id}" data-s="${n}" role="button"><div class="l"><b>${esc(etStag(sh, n))} ${v.r ? stars(v.r) : ''}</b>${v.c ? `<small><q>${esc(v.c)}</q></small>` : ''}</div><span class="lnk">›</span></div>`).join('')}</div>`; })()}
       ${sh.notes ? `<p class="plot" style="font-style:italic">“${esc(sh.notes)}”</p>` : (Object.keys(sh.sv || {}).length ? '<p class="cap2" style="font-size:14px">Manca il giudizio sulla serie intera</p>' : '<p class="cap2" style="font-size:14px">Ancora nessun voto né commento: com\'è questa serie? Di cosa parla, cosa ti ha colpito?</p>')}
       <div class="acts"><button class="btn ghost" data-act="rateShow" data-id="${id}">${sh.myRating || sh.notes ? 'Modifica voto e commento' : Object.keys(sh.sv || {}).length ? '★ Vota la serie intera' : '★ Vota e commenta'}</button></div></div>
+    ${uniSlot('tv', sh.tmdb)}
   </div>`, keep);
   // la fila delle stagioni resta sulla stagione scelta (prima tornava all'inizio e la 13ª spariva)
   const sc = $('#sheetIn .schips'), on = sc && sc.querySelector('.schip.on');
@@ -1485,6 +1490,7 @@ function movieSheet(id, keep){
     ${ostBox('m' + m.id, [m.orig, m.title], m.year)}
     ${typeof m.id === 'number' ? castSlot('m' + m.id) : ''}
     ${critica(m.title, m.orig, m.year, m.vote, 'film', 'm' + m.id)}
+    ${typeof m.id === 'number' ? uniSlot('movie', m.id) : ''}
     <div class="acts" style="margin-top:14px">${m.dropped ? `<button class="btn ghost" data-act="dropM" data-id="${id}">↩︎ Dai un'altra possibilità</button>` : ''}<button class="btn ghost" data-act="more" data-k="m" data-id="${id}">Altre azioni</button></div>
   </div>`, keep);
 }
@@ -1736,6 +1742,74 @@ function antoModal(n){
     <div class="mrow"><button class="btn ghost" data-act="closeModal">Chiudi</button></div>`;
   $('#modal').classList.add('open');
 }
+/* ---------- DALLO STESSO UNIVERSO (2.71): spin-off, seguiti, prequel, saghe, serie ↔ film ----------
+   Fonti: TMDB (collezioni dei film) + Wikidata (spin-off, seguiti, opere derivate, franchise, universi narrativi)
+   + un piccolo elenco nostro per i collegamenti che mancano. Tutto in due direzioni, ricordato 14 giorni. */
+const UNIK = 'visto-universo2';
+const UNI_NOSTRI = [ // gruppi di titoli collegati che le fonti non conoscono ancora: ['tv'|'movie', id TMDB]
+  [['tv', 1405], ['tv', 131927], ['tv', 219937], ['tv', 259909]]  // Dexter · New Blood · Original Sin · Resurrection
+];
+const UNI_REL = {spin:'Spin-off', orig:'Originale', remake:'Remake', seq:'Seguito', prev:'Precedente', saga:'Saga', uni:'Stesso universo', nostro:'Collegato'};
+const UNI_ORD = ['orig', 'spin', 'prev', 'seq', 'saga', 'nostro', 'remake', 'uni'];
+async function wikidataUniverso(k, id){
+  const prop = k === 'movie' ? 'P4947' : 'P4983';
+  const q = `SELECT DISTINCT ?rel ?m ?t WHERE {
+    ?s wdt:${prop} "${id}" .
+    { ?s wdt:P156 ?i . BIND("seq" AS ?rel) } UNION { ?i wdt:P155 ?s . BIND("seq" AS ?rel) }
+    UNION { ?s wdt:P155 ?i . BIND("prev" AS ?rel) } UNION { ?i wdt:P156 ?s . BIND("prev" AS ?rel) }
+    UNION { ?s wdt:P4969 ?i . BIND("spin" AS ?rel) } UNION { ?i wdt:P144 ?s . BIND("spin" AS ?rel) }
+    UNION { ?i wdt:P4969 ?s . BIND("orig" AS ?rel) } UNION { ?s wdt:P144 ?i . BIND("orig" AS ?rel) }
+    UNION { ?s wdt:P179 ?g . ?i wdt:P179 ?g . BIND("saga" AS ?rel) }
+    UNION { ?s wdt:P8345 ?g . ?i wdt:P8345 ?g . BIND("uni" AS ?rel) }
+    UNION { ?s wdt:P1434 ?g . ?i wdt:P1434 ?g . BIND("uni" AS ?rel) }
+    OPTIONAL { ?i wdt:P4947 ?m } OPTIONAL { ?i wdt:P4983 ?t }
+    FILTER(?i != ?s) FILTER(BOUND(?m) || BOUND(?t))
+  } LIMIT 150`;
+  const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+  if (!r.ok) throw new Error('Wikidata ' + r.status);
+  return (await r.json()).results.bindings.map(b => ({k:b.m ? 'movie' : 'tv', id:+(b.m || b.t).value, rel:b.rel.value})).filter(x => x.id);
+}
+async function caricaUniverso(k, id){
+  const key = k + id, cache = load(UNIK) || {};
+  if (cache[key] && Date.now() - cache[key].at < 14 * 864e5) return cache[key].list;
+  const trovati = new Map(), metti = (kk, ii, rel) => { if (kk === k && ii === id) return; const kx = kk + ii, v = trovati.get(kx);
+    if (!v || UNI_ORD.indexOf(rel) < UNI_ORD.indexOf(v.rel)) trovati.set(kx, {k:kk, id:ii, rel}); };
+  const lav = [];
+  lav.push(wikidataUniverso(k, id).then(l => l.forEach(x => metti(x.k, x.id, x.rel))).catch(() => {}));
+  if (k === 'movie') lav.push(tmdb('/movie/' + id).then(async m => { if (!m.belongs_to_collection) return;
+    const c = await tmdb('/collection/' + m.belongs_to_collection.id); (c.parts || []).forEach(x => metti('movie', x.id, 'saga')); }).catch(() => {}));
+  UNI_NOSTRI.forEach(g => { if (g.some(([kk, ii]) => kk === k && ii === id)) g.forEach(([kk, ii]) => metti(kk, ii, 'nostro')); });
+  await Promise.all(lav);
+  let list = [...trovati.values()].sort((a, b) => UNI_ORD.indexOf(a.rel) - UNI_ORD.indexOf(b.rel)).slice(0, 30);
+  const io = await tmdb(`/${k}/${id}`).catch(() => ({}));
+  for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(async x => { try {
+    const d = await tmdb(`/${x.k}/${x.id}`); x.t = d.title || d.name || ''; x.p = d.poster_path || ''; x.y = (d.release_date || d.first_air_date || '').slice(0, 4); x.v = d.vote_count || 0;
+    x.adult = !!d.adult || /\b(xxx|porn|parody)\b/i.test((d.original_title || d.original_name || '') + ' ' + x.t);
+    // stessa storia rifatta in un altro paese (Metástasis, La casa di carta: Corea): è un remake, non uno spin-off
+    if (['spin', 'orig'].includes(x.rel) && x.k === k && io.original_language && d.original_language && d.original_language !== io.original_language) x.rel = 'remake';
+  } catch(e){} }));
+  list = list.filter(x => x.t && !x.adult && (x.p || x.v > 20)); // niente parodie per adulti né titoli fantasma
+  list.forEach(x => delete x.adult);
+  // dentro lo stesso tipo di legame: in ordine di anno, così le saghe si leggono in sequenza
+  list.sort((a, b) => UNI_ORD.indexOf(a.rel) - UNI_ORD.indexOf(b.rel) || (a.y || '9999').localeCompare(b.y || '9999'));
+  cache[key] = {at:Date.now(), list}; const ks = Object.keys(cache);
+  if (ks.length > 300) ks.sort((a, b) => cache[a].at - cache[b].at).slice(0, ks.length - 300).forEach(x => delete cache[x]);
+  try { localStorage.setItem(UNIK, JSON.stringify(cache)); } catch(e){}
+  return list;
+}
+function statoUni(x){
+  const il = cercaInLista(x.k, x.id); if (!il) return '';
+  if (il.k === 'm') return il.it.seen ? '✓ Visto' : il.it.dropped ? 'Bocciato' : 'Da vedere';
+  const st = showStats(il.it).st; return st === 'finite' || st === 'attesa' ? '✓ Vista' : Object.keys(il.it.watched).length ? 'In corso' : 'Da iniziare';
+}
+function uniBox(k, id){
+  const list = UI.uni?.[k + id]; if (!list?.length) return '';
+  return `<div class="box uni"><h4>Dallo stesso universo</h4><p class="cap2 unisub">${plur(list.length, 'titolo collegato', 'titoli collegati')}: spin-off, seguiti, saghe, serie e film</p><div class="recrow">${list.map(x => { const st = statoUni(x);
+    return `<button class="pc-it" data-act="uOpen" data-k="${x.k}" data-id="${x.id}">${poster(x.p ? IMG + 'w342' + x.p : '', x.t, 'pst', st ? `<span class="bdg">${st}</span>` : '')}<div class="cap">${esc(x.t)}</div><div class="recwhy"><b>${UNI_REL[x.rel] || 'Collegato'}</b> · ${x.k === 'movie' ? 'film' : 'serie'}${x.y ? ' · ' + x.y : ''}</div></button>`; }).join('')}</div></div>`;
+}
+const uniSlot = (k, id) => { if (!id || !C.tmdb) return ''; const key = k + id;
+  if (!UI.uni?.[key] && !UI.uniBusy?.[key]){ (UI.uniBusy = UI.uniBusy || {})[key] = 1; setTimeout(() => caricaUniverso(k, id).then(l => { UI.uniBusy[key] = 0; (UI.uni = UI.uni || {})[key] = l; const el = document.getElementById('uni-' + key); if (el && l.length) el.innerHTML = uniBox(k, id); }).catch(() => { UI.uniBusy[key] = 0; }), 0); }
+  return `<div id="uni-${key}">${uniBox(k, id)}</div>`; };
 // Scheda di un titolo non ancora in lista: tutto da guardare con calma, poi si decide
 const PV = {};
 async function anteprima(k, id, keep){
@@ -1771,6 +1845,7 @@ async function anteprima(k, id, keep){
     ${ostBox((film ? 'm' : 's') + x.id, [x.orig, x.title], x.year)}
     ${castSlot((film ? 'm' : 't') + id)}
     ${critica(x.title, x.orig, x.year, x.vote, film ? 'film' : 'serie tv', 'p' + id)}
+    ${uniSlot(film ? 'movie' : 'tv', +id)}
   </div>`, keep);
 }
 // Traguardi: quando ne raggiungi uno nuovo, festa con i pop-corn
@@ -2538,6 +2613,16 @@ const A = {
   tonightG(d){ const m = UI.tn?.mins || 60; UI.tn = null; tonightModal(m, d.g); },
   tonightNext(){ UI.tn.i++; tonightModal(UI.tn.mins, UI.tn.g); },
   tonightGo(){ const p = UI.tn.list[UI.tn.i % UI.tn.list.length]; $('#modal').classList.remove('open'); p.type === 'show' ? showSheet(p.id) : movieSheet(p.id); },
+  async uOpen(d, el){
+    const o = UI.open, k = d.k, id = +d.id;
+    let il = cercaInLista(k, id);
+    if (!il && k === 'tv' && TMAP[id] === undefined){ if (el) el.style.opacity = '.5';
+      try { const f = await tvmDaTmdb(id); TMAP[id] = f?.id || 0; localStorage.setItem('visto-tmap', JSON.stringify(TMAP)); } catch(e){}
+      if (el) el.style.opacity = ''; il = cercaInLista(k, id); }
+    UI.back = o?.type === 'movie' ? {movie:o.id, prev:UI.back} : o?.type === 'show' ? {show:o.id, prev:UI.back} : o?.type === 'pv' ? {pv:{k:o.k, id:o.id}, prev:UI.back} : UI.back;
+    if (!il) return anteprima(k, id);
+    if (il.k === 'm') movieSheet(il.it.id); else showSheet(il.it.id);
+  },
   recOpen(d){ UI.back = null; anteprima(d.k === 'movies' ? 'movie' : 'tv', +d.id); },
   async ost(d, el){
     const box = $('#ost-' + d.k); if (!box || UI.ostBusy) return; UI.ostBusy = true;
