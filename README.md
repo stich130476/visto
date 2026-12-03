@@ -73,6 +73,7 @@ Si apre dal browser e si installa sulla schermata Home di iPhone, iPad e Android
 - 🏆 **Traguardi**, **sfide del mese** e **medaglie**, più **Il mio anno in Visto!** con le tue statistiche.
 - 🎁 **Sfide a sorpresa**: il 1° di ogni mese ne arriva una nuova. Quale? Lo scopri solo quel giorno.
 - 📥 **Importa da Netflix**: porti dentro la tua cronologia in pochi passaggi.
+- 🌌 **Dallo stesso universo**: in fondo a ogni scheda, spin-off, seguiti, prequel, remake e saghe collegati, serie e film insieme (da TMDB e Wikidata). Un tocco e apri il titolo.
 - 🎭 **Registi e attori**: tocchi un nome e vedi data e luogo di nascita (e di morte), con l'età, e tutta la sua filmografia, con quello che hai già visto e un'icona che distingue serie e film. Nei **Suggeriti** trovi prima i suoi titoli migliori, poi quelli più vicini ai tuoi generi.
 - 🔎 **Ricerca**: serie, film e persone. Per i film con lo stesso titolo basta aggiungere l'anno (es. *Nosferatu 1922*).
 - 📊 **Statistiche**: generi preferiti, piattaforme più usate, giorni della settimana davanti allo schermo.
@@ -145,6 +146,7 @@ Sul primo dispositivo premi **📋 Copia le chiavi** (in Sincronizzazione), mand
 - Dove vedere film e serie: [JustWatch](https://www.justwatch.com/), tramite TMDB.
 - Colonne sonore: [MusicBrainz](https://musicbrainz.org/).
 - Tutte le canzoni delle scene: [Tunefind](https://www.tunefind.com/).
+- Collegamenti tra titoli: [Wikidata](https://www.wikidata.org/) (licenza CC0).
 - Voti: [MYmovies](https://www.mymovies.it/) e [IMDb](https://www.imdb.com/).
 
 <sub>This product uses the TMDB API but is not endorsed or certified by TMDB.</sub>
