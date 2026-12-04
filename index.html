@@ -847,7 +847,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.77';
+const VERSIONE = '2.78';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3053,10 +3053,25 @@ async function leggiRemoto(){
   }
   return {sha:j.sha, remote};
 }
+// 2.78: prima di scaricare tutto il file (circa 880 KB) si chiede a GitHub solo l'elenco del repository (circa 10 KB),
+// che contiene l'impronta (sha) di visto.json. Se è la stessa dell'ultima volta, GitHub non è cambiato: niente da scaricare.
+async function impronta(){
+  try {
+    const r = await fetch(ghUrl().replace(/\/visto\.json$/, '') + '?t=' + Date.now(), {headers:ghH(), cache:'no-store'});
+    if (!r.ok) return null;
+    const f = (await r.json()).find?.(x => x.name === 'visto.json');
+    return f?.sha || null;
+  } catch(e){ return null; }
+}
 async function pull(pushIfOlder, daInvio){
   if (!C.ghToken || !C.ghUser) return;
   if (UI.catena && !daInvio) await UI.catena.catch(() => {}); // 2.73: mai leggere a metà di un invio
   try {
+    if (C.sha && C.base !== undefined && !daInvio && await impronta() === C.sha){ // GitHub fermo: si manda solo quello che c'è di nuovo qui
+      UI.letto = true;
+      if (D.upd > C.base && pushIfOlder !== false) await push();
+      C.syncErr = ''; C.lastSync = Date.now(); saveCfg(); return;
+    }
     const {nuovo, sha, remote} = await leggiRemoto();
     if (nuovo){ C.sha = ''; C.syncErr = ''; saveCfg(); UI.letto = true; if (!daInvio) await push(); else UI.ancora = true; return; }
     C.sha = sha; UI.letto = true;
