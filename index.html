@@ -10,6 +10,64 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Visto!">
 <meta name="theme-color" content="#0a0910">
+<script>/* 2.76: il tema giusto prima ancora di disegnare la pagina (prima di giorno si vedeva un lampo scuro) */try{var c=JSON.parse(localStorage.getItem("visto-cfg"))||{},t=c.theme||"auto",h=new Date().getHours();if(t==="auto")t=matchMedia("(hover:hover) and (pointer:fine) and (min-width:1024px)").matches?(h>=7&&h<19?"light":"dark"):(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");var d=document.documentElement;d.dataset.theme=t;if(t==="light"){d.style.background="#f5efe6";document.querySelector("meta[name=theme-color]").content="#f5efe6"}}catch(e){}</script>
+<!-- 2.76: schermate di avvio per iPhone e iPad, di giorno e di notte (niente più schermo bianco all'apertura) -->
+<link rel="apple-touch-startup-image" href="avvio/avvio-1320x2868-p-notte.png" media="screen and (device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1320x2868-p-giorno.png" media="screen and (device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1206x2622-p-notte.png" media="screen and (device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1206x2622-p-giorno.png" media="screen and (device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1260x2736-p-notte.png" media="screen and (device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1260x2736-p-giorno.png" media="screen and (device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1290x2796-p-notte.png" media="screen and (device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1290x2796-p-giorno.png" media="screen and (device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1179x2556-p-notte.png" media="screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1179x2556-p-giorno.png" media="screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1284x2778-p-notte.png" media="screen and (device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1284x2778-p-giorno.png" media="screen and (device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1170x2532-p-notte.png" media="screen and (device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1170x2532-p-giorno.png" media="screen and (device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1125x2436-p-notte.png" media="screen and (device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1125x2436-p-giorno.png" media="screen and (device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1242x2688-p-notte.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1242x2688-p-giorno.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-828x1792-p-notte.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-828x1792-p-giorno.png" media="screen and (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1242x2208-p-notte.png" media="screen and (device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1242x2208-p-giorno.png" media="screen and (device-width:414px) and (device-height:736px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-750x1334-p-notte.png" media="screen and (device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-750x1334-p-giorno.png" media="screen and (device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2064x2752-p-notte.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2064x2752-p-giorno.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2064x2752-l-notte.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2064x2752-l-giorno.png" media="screen and (device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2048x2732-p-notte.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2048x2732-p-giorno.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2048x2732-l-notte.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-2048x2732-l-giorno.png" media="screen and (device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2420-p-notte.png" media="screen and (device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2420-p-giorno.png" media="screen and (device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2420-l-notte.png" media="screen and (device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2420-l-giorno.png" media="screen and (device-width:834px) and (device-height:1210px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2388-p-notte.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2388-p-giorno.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2388-l-notte.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1668x2388-l-giorno.png" media="screen and (device-width:834px) and (device-height:1194px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1640x2360-p-notte.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1640x2360-p-giorno.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1640x2360-l-notte.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1640x2360-l-giorno.png" media="screen and (device-width:820px) and (device-height:1180px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1620x2160-p-notte.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1620x2160-p-giorno.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1620x2160-l-notte.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1620x2160-l-giorno.png" media="screen and (device-width:810px) and (device-height:1080px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1536x2048-p-notte.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1536x2048-p-giorno.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1536x2048-l-notte.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1536x2048-l-giorno.png" media="screen and (device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1488x2266-p-notte.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1488x2266-p-giorno.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) and (prefers-color-scheme:light)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1488x2266-l-notte.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:dark)">
+<link rel="apple-touch-startup-image" href="avvio/avvio-1488x2266-l-giorno.png" media="screen and (device-width:744px) and (device-height:1133px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape) and (prefers-color-scheme:light)">
 <link rel="apple-touch-icon" href="icona-180.png?v=2">
 <link rel="icon" href="icona-192.png?v=2">
 <link rel="manifest" href="manifest.json">
@@ -784,7 +842,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.75';
+const VERSIONE = '2.76';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3482,21 +3540,37 @@ document.addEventListener('wheel', e => {
   if ((e.deltaY < 0 && r.scrollLeft <= 0) || (e.deltaY > 0 && r.scrollLeft >= max - 1)) return;
   e.preventDefault(); r.scrollLeft += e.deltaY;
 }, {passive:false});
+/* ---------- NOTIFICHE: aprono il titolo giusto (2.76) ---------- */
+// Il link della notifica è #s=ID (serie), #m=ID (film) o #io. Se il titolo non c'è ancora (dati non letti), si riprova dopo la sincronizzazione.
+function apriLink(h){
+  const m = /^#(s|m)=(\d+)$/.exec(h || ''), pulisci = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} };
+  if (h === '#io'){ $('#intro')?.remove(); closeSheet?.(); A.tab({t:'io'}); pulisci(); return true; }
+  if (!m) return true;
+  const id = +m[2], trovato = m[1] === 's' ? D.series[id] : D.movies[id];
+  if (!trovato) return false;
+  $('#intro')?.remove(); pulisci();
+  if (m[1] === 's') showSheet(id); else movieSheet(id);
+  return true;
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo === 'apri') try { apriLink(new URL(e.data.url, location.href).hash); } catch(_){} });
 /* ---------- AVVIO ---------- */
 (async function init(){
   try { $('#sbBrand').innerHTML = I.logo + 'Visto!'; } catch(e){}
   if (!C.ghToken && fissaPiatt()) save(); // con la sincronizzazione si sistema dopo aver letto GitHub
   render();
+  const link = location.hash, aperto = link && apriLink(link); // arrivo da una notifica
   checkUpdate();
   if (C.ghToken && C.autoNo === undefined) setTimeout(controllaAuto, 4000); // una volta: nel repository ci sono gli automatismi?
   let upd = null; try { upd = sessionStorage.getItem('vistoUpd'); sessionStorage.removeItem('vistoUpd'); } catch(e){}
-  if (upd){ $('#intro').remove(); setTimeout(() => toast(`✨ Visto! aggiornata alla versione <b>${VERSIONE}</b>`), 400); }
+  if (upd){ $('#intro')?.remove(); setTimeout(() => toast(`✨ Visto! aggiornata alla versione <b>${VERSIONE}</b>`), 400); }
+  else if (link) $('#intro')?.remove(); // da una notifica si va dritti al titolo
   else if (C.intro){
     introStats(); polvere();
     const cache = load(POSTERS); buildWall(cache?.list || []);
     posterPool().then(list => { if (!cache && list.length) buildWall(list); });
-  } else $('#intro').remove();
+  } else $('#intro')?.remove();
   await pull();
+  if (link && !aperto && !apriLink(link)) try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} // il titolo è arrivato con la sincronizzazione (o non c'è più)
   if (C.ghToken && fissaPiatt()) save();
   setTimeout(preparaCopertine, 6000);
   setTimeout(controllaImport, 1500);

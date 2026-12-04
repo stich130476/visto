@@ -38,8 +38,10 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = e.notification.data && e.notification.data.url || './';
   e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(ws => {
-    for (const w of ws) if ('focus' in w) return w.focus();
-    return clients.openWindow(e.notification.data && e.notification.data.url || './');
+    // 2.76: se l'app è già aperta le si chiede di mostrare il titolo della notifica, altrimenti si apre direttamente lì
+    for (const w of ws) if ('focus' in w) return w.focus().then(f => (f || w).postMessage({tipo: 'apri', url}));
+    return clients.openWindow(url);
   }));
 });

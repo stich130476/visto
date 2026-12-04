@@ -18,6 +18,8 @@ const stato = Object.assign({init: false, maxS: {}, prov: {}, sent: {}, welcomed
 const msgs = [];
 let pushCambiato = false;
 
+// Il tocco sulla notifica apre il titolo giusto nell'app (Visto! 2.76): #s=ID serie, #m=ID film, #io per le sfide
+const linkDi = tag => { const m = /^(ss|prem|ep|cin|gone|str)-(\d+)$/.exec(tag || ''); if (m) return `./#${['cin', 'gone', 'str'].includes(m[1]) ? 'm' : 's'}=${m[2]}`; return tag === 'sfide-mese' ? './#io' : './'; };
 async function invia(sub, msg){
   try { await webpush.sendNotification(sub, JSON.stringify(msg), {TTL: 86400 * 3}); return true; }
   catch(e){ console.log('Invio fallito', e.statusCode, e.body); return e.statusCode === 404 || e.statusCode === 410 ? 'scaduta' : false; }
@@ -122,7 +124,7 @@ for (const msg of msgs){
   if (stato.sent[msg.id]) continue;
   let ok = false;
   for (const [dev, s] of Object.entries(push.subs || {})){
-    const r = await invia(s.sub, {title: msg.title, body: msg.body, tag: msg.tag, url: './'});
+    const r = await invia(s.sub, {title: msg.title, body: msg.body, tag: msg.tag, url: linkDi(msg.tag)});
     if (r === true) ok = true;
     if (r === 'scaduta'){ delete push.subs[dev]; pushCambiato = true; }
   }
