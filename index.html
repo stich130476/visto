@@ -781,15 +781,20 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.73';
+const VERSIONE = '2.74';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const strip = s => String(s || '').replace(/<[^>]+>/g, '').trim();
-const oggi = () => new Date().toLocaleDateString('sv');
-const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('sv'); };
-const fData = (s, anno = true) => s ? new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('it-IT', anno ? {day:'numeric',month:'short',year:'numeric'} : {day:'numeric',month:'short'}) : '';
+// 2.74: data AAAA-MM-GG calcolata a mano (uguale a toLocaleDateString('sv'), ma molto più veloce) e memorizzata per gli orari già visti
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const oggi = () => ymd(new Date());
+const GIORNI = new Map(), giornoDi = ts => { let g = GIORNI.get(ts); if (g === undefined){ g = ymd(new Date(ts)); if (GIORNI.size > 50000) GIORNI.clear(); GIORNI.set(ts, g); } return g; };
+const addDays = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return ymd(x); };
+// 2.74: stesso risultato di prima, ma con i formati preparati una volta e le date già scritte ricordate
+const FDA = new Intl.DateTimeFormat('it-IT', {day:'numeric',month:'short',year:'numeric'}), FDS = new Intl.DateTimeFormat('it-IT', {day:'numeric',month:'short'}), FDC = new Map();
+const fData = (s, anno = true) => { if (!s) return ''; const k = s.slice(0, 10) + (anno ? 'a' : 's'); let v = FDC.get(k); if (v === undefined){ v = (anno ? FDA : FDS).format(new Date(s.slice(0, 10) + 'T12:00')); if (FDC.size > 20000) FDC.clear(); FDC.set(k, v); } return v; };
 const fGiorno = s => { const t = oggi(); if (s === t) return 'oggi'; if (s === addDays(t, 1)) return 'domani'; if (s === addDays(t, -1)) return 'ieri';
   const d = new Date(s + 'T12:00'), diff = (d - new Date(t + 'T12:00')) / 864e5;
   if (diff > 0 && diff < 7) return d.toLocaleDateString('it-IT', {weekday:'long'}); return fData(s, false); };
@@ -914,7 +919,7 @@ async function enrichShow(sh, tmdbId){
 function dateStag(sh, s){
   const t = oggi();
   const eps = sh.eps.filter(e => e.s === s && e.d && e.d <= t);
-  const ts = eps.map(e => sh.watched[e.i]).filter(v => v > 1e11), g = v => new Date(v).toLocaleDateString('sv');
+  const ts = eps.map(e => sh.watched[e.i]).filter(v => v > 1e11), g = v => giornoDi(v);
   const tutta = eps.length > 0 && eps.every(e => sh.watched[e.i]);
   return {i:ts.length ? g(Math.min(...ts)) : '', f:tutta && ts.length ? g(Math.max(...ts)) : '', tutta, vista:eps.some(e => sh.watched[e.i])};
 }
@@ -1097,7 +1102,7 @@ function ioNews(){
 }
 function renderNews(){
   const items = newsAttive();
-  const last = D.lastCheck ? fData(new Date(D.lastCheck).toLocaleDateString('sv'), false) : null;
+  const last = D.lastCheck ? fData(giornoDi(D.lastCheck), false) : null;
   if (!items.length){
     if (!Object.keys(D.series).length && !Object.keys(D.movies).length) return '';
     return `<div class="news fadein"><div class="news-ok">${I.ok}<span>Nessuna novità${last ? ` · ultimo controllo ${last}` : ''}</span></div></div>`;
@@ -1220,7 +1225,7 @@ function renderIo(){
   const plTop = Object.entries(pl).sort((a, b) => b[1] - a[1]).slice(0, 6), plMx = plTop[0]?.[1] || 1;
   // abitudini e maratone (solo visioni con data vera)
   const perDay = {}, wd = Array(7).fill(0);
-  ss.forEach(sh => Object.values(sh.watched).forEach(ts => { if (ts > 1e11){ const dd = new Date(ts), k = dd.toLocaleDateString('sv'); (perDay[k] = perDay[k] || {n:0, s:{}}).n++; perDay[k].s[showName(sh)] = (perDay[k].s[showName(sh)] || 0) + 1; wd[(dd.getDay() + 6) % 7]++; } }));
+  ss.forEach(sh => Object.values(sh.watched).forEach(ts => { if (ts > 1e11){ const dd = new Date(ts), k = ymd(dd); (perDay[k] = perDay[k] || {n:0, s:{}}).n++; perDay[k].s[showName(sh)] = (perDay[k].s[showName(sh)] || 0) + 1; wd[(dd.getDay() + 6) % 7]++; } }));
   seen.forEach(m => { if (m.seenAt) wd[(new Date(m.seenAt + 'T12:00').getDay() + 6) % 7]++; });
   const dated = wd.reduce((a, b) => a + b, 0);
   const mar = Object.entries(perDay).sort((a, b) => b[1].n - a[1].n)[0];
@@ -1231,11 +1236,11 @@ function renderIo(){
   const commenti = ss.filter(sh => sh.notes).length + seen.filter(m => m.comment).length;
   // dati extra per i traguardi
   const allTs = []; ss.forEach(sh => Object.values(sh.watched).forEach(ts => { if (ts > 1e11) allTs.push(ts); }));
-  const giorni = [...new Set([...allTs.map(ts => new Date(ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
+  const giorni = [...new Set([...allTs.map(ts => giornoDi(ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
   let streak = 0, run = 0; for (let i = 0; i < giorni.length; i++){ run = i && (new Date(giorni[i]) - new Date(giorni[i - 1])) === 864e5 ? run + 1 : 1; streak = Math.max(streak, run); }
-  const filmNotte = m => m.seenTs && m.seenAt && new Date(m.seenTs).toLocaleDateString('sv') === m.seenAt && new Date(m.seenTs).getHours() < 5;
+  const filmNotte = m => m.seenTs && m.seenAt && giornoDi(m.seenTs) === m.seenAt && new Date(m.seenTs).getHours() < 5;
   const notturno = allTs.some(ts => { const h = new Date(ts).getHours(); return h >= 0 && h < 5; }) || seen.some(filmNotte);
-  const puntuale = ss.some(sh => sh.eps.some(e => { const ts = sh.watched[e.i]; return ts > 1e11 && e.d && new Date(ts).toLocaleDateString('sv') === e.d; }));
+  const puntuale = ss.some(sh => sh.eps.some(e => { const ts = sh.watched[e.i]; return ts > 1e11 && e.d && giornoDi(ts) === e.d; }));
   const maxSerie = Math.max(0, ...ss.map(sh => Object.keys(sh.watched).length));
   const cinque = ss.filter(sh => sh.myRating === 5).length + seen.filter(m => m.rating === 5).length;
   const votati = ss.filter(sh => sh.myRating).length + seen.filter(m => m.rating).length;
@@ -1441,7 +1446,7 @@ function showSheet(id, keep){
         return v?.r || v?.c ? `<button class="svoto" data-act="rateSeason" data-id="${id}" data-s="${cur}">${v.r ? stars(v.r) : ''}${v.c ? `<q>${esc(v.c)}</q>` : ''}<span class="go">Modifica</span></button>`
           : `<button class="svoto" data-act="rateSeason" data-id="${id}" data-s="${cur}"><span>☆ Com'era <b>${nomeStag(sh, cur) ? esc(nomeStag(sh, cur)) : 'la stagione ' + cur}</b>? Dalle un voto</span><span class="go">›</span></button>`; })()}
       ${eps.map(e => { const fut = !e.d || e.d > t, on = !!sh.watched[e.i];
-        return `<div class="ep ${fut ? 'fut' : ''}"><div class="n">E${String(e.n).padStart(2, '0')}</div><div class="nm" ${on ? `data-act="epWhen" data-id="${id}" data-e="${e.i}" role="button"` : ''}><b>${esc(epT(sh, e))}</b><small>${e.d ? (fut ? 'Esce ' + esc(fGiorno(e.d)) : esc(fData(e.d))) : 'Data da annunciare'}${e.r ? ' · ' + e.r + ' min' : ''}${on ? (sh.watched[e.i] > 1e11 ? ' · visto il ' + esc(fData(new Date(sh.watched[e.i]).toLocaleDateString('sv'), false)) : ' · <span style="color:var(--a2)">visto in passato ›</span>') : ''}</small></div>
+        return `<div class="ep ${fut ? 'fut' : ''}"><div class="n">E${String(e.n).padStart(2, '0')}</div><div class="nm" ${on ? `data-act="epWhen" data-id="${id}" data-e="${e.i}" role="button"` : ''}><b>${esc(epT(sh, e))}</b><small>${e.d ? (fut ? 'Esce ' + esc(fGiorno(e.d)) : esc(fData(e.d))) : 'Data da annunciare'}${e.r ? ' · ' + e.r + ' min' : ''}${on ? (sh.watched[e.i] > 1e11 ? ' · visto il ' + esc(fData(giornoDi(sh.watched[e.i]), false)) : ' · <span style="color:var(--a2)">visto in passato ›</span>') : ''}</small></div>
         ${fut ? '' : `<button class="ck ${on ? 'on' : ''}" data-act="ep" data-id="${id}" data-e="${e.i}" aria-label="Visto">${I.check}</button>`}</div>`; }).join('')}
     </div>
     ${(sh.itPlot || sh.summary) ? `<div class="box"><h4>Trama</h4><p class="plot clamp" data-act="moreText" role="button">${esc(antoTrama(sh, sh.itPlot || sh.summary))}</p></div>` : ''}
@@ -1482,7 +1487,7 @@ function movieSheet(id, keep){
       ${m.comment ? `<p class="plot" style="font-style:italic">“${esc(m.comment)}”</p>` : '<p class="cap2">Nessun commento</p>'}
       <div class="acts"><button class="btn ghost" data-act="rate" data-id="${id}">Modifica voto e commento</button></div></div>`
     : `<div class="box">${m.gone ? `<p class="plot" style="margin-bottom:12px;color:#ff9a7a">Non è più su ${esc(nomeP(m.gone.n))} dal ${esc(fData(m.gone.d))}${m.prov?.length ? '' : ' e per ora non è su nessuna piattaforma in abbonamento'}.</p>` : ''}${m.rel && m.rel > t ? `<p class="plot" style="margin-bottom:12px">Esce in Italia <b style="color:var(--a2)">${esc(fGiorno(m.rel))}${fGiorno(m.rel) !== fData(m.rel) ? ' (' + esc(fData(m.rel)) + ')' : ''}</b>. Ti avviso tra le novità.</p>` : ''}
-      <div class="stato">${m.dropped ? '<span class="stg no">Bocciato</span>' : '<span class="stg">🔖 Da vedere</span>'}<span>${m.added ? 'in lista dal ' + esc(fData(new Date(m.added).toLocaleDateString('sv'))) : 'nella tua lista'}</span></div>
+      <div class="stato">${m.dropped ? '<span class="stg no">Bocciato</span>' : '<span class="stg">🔖 Da vedere</span>'}<span>${m.added ? 'in lista dal ' + esc(fData(giornoDi(m.added))) : 'nella tua lista'}</span></div>
       <div class="acts" style="margin-top:12px"><button class="btn ghost segna" data-act="rate" data-id="${id}"><i></i>Segna come visto</button></div></div>`}
     ${visto(m) ? vsRiga('m', m.id, m) : ''}
     ${dove(m.prov, m.rent, 'Dove vederlo')}
@@ -1893,7 +1898,7 @@ function festa(nuovi, titolo, tasto){
 // Traguardi: toccandone uno si vede a cosa si riferisce (la maratona, la serie, il film del traguardo...)
 function troModal(d){
   const ss = Object.values(D.series), seen = Object.values(D.movies).filter(m => m.state === 'seen'), g = +d.g || 0, ok = !!d.ok;
-  const giorno = ts => fData(new Date(ts).toLocaleDateString('sv')), ora = ts => new Date(ts).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+  const giorno = ts => fData(giornoDi(ts)), ora = ts => new Date(ts).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
   const epsL = []; ss.forEach(sh => { const byId = Object.fromEntries(sh.eps.map(e => [e.i, e])); Object.entries(sh.watched).forEach(([id, ts]) => epsL.push({sh, e:byId[id], ts})); });
   const datati = epsL.filter(x => x.ts > 1e11).sort((a, b) => a.ts - b.ts), passati = epsL.length - datati.length;
   const rS = (sh, sub, dx = '') => `<button data-act="troGo" data-k="s" data-id="${sh.id}">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div style="min-width:0"><b>${esc(showName(sh))}</b><small>${sub}</small></div>${dx ? `<span class="ok">${dx}</span>` : ''}</button>`;
@@ -1930,18 +1935,18 @@ function troModal(d){
       const [sh, n] = ss.map(sh => [sh, Object.keys(sh.watched).length]).sort((a, b) => b[1] - a[1])[0] || [];
       if (sh){ tx = `La tua serie del cuore è <b>${esc(showName(sh))}</b>, con <b>${n} episodi</b> visti.`; rows.push(rS(sh, `${n} episodi visti`, sh.myRating ? '★'.repeat(sh.myRating) : '')); } break; }
     case 'Maratone': {
-      const per = {}; datati.forEach(x => { const k = new Date(x.ts).toLocaleDateString('sv'); (per[k] = per[k] || []).push(x); });
+      const per = {}; datati.forEach(x => { const k = giornoDi(x.ts); (per[k] = per[k] || []).push(x); });
       const [k, l] = Object.entries(per).sort((a, b) => b[1].length - a[1].length)[0] || [];
       if (k){ tx = `La tua maratona record: <b>${l.length} episodi</b> ${new Date(k + 'T12:00').toLocaleDateString('it-IT', {weekday:'long'})} ${fData(k)}.`;
         const bySh = {}; l.forEach(x => (bySh[x.sh.id] = bySh[x.sh.id] || []).push(x));
         Object.values(bySh).sort((a, b) => b.length - a.length).forEach(v => { v.sort((a, b) => a.ts - b.ts); rows.push(rS(v[0].sh, `${v.length} episod${v.length === 1 ? 'io' : 'i'} · ${v.map(x => x.e ? epCode(x.e) : '').filter(Boolean).slice(0, 3).join(', ')}${v.length > 3 ? '…' : ''}${ora(v[0].ts) !== ora(v[v.length - 1].ts) ? `<br>dalle ${ora(v[0].ts)} alle ${ora(v[v.length - 1].ts)}` : ''}`, `${v.length}`)); }); }
       else tx = 'Ancora nessuna maratona con le date: segna gli episodi man mano che li guardi.'; break; }
     case 'Costanza': {
-      const gg = [...new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
+      const gg = [...new Set([...datati.map(x => giornoDi(x.ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
       let best = [0, 0], st = 0; for (let i = 1; i <= gg.length; i++){ if (i === gg.length || new Date(gg[i]) - new Date(gg[i - 1]) !== 864e5){ if (i - st > best[1] - best[0]) best = [st, i]; st = i; } }
       const n = best[1] - best[0];
       tx = n ? `La tua serie più lunga: <b>${n} giorn${n === 1 ? 'o' : 'i'} di fila</b>, dal ${fData(gg[best[0]])} al ${fData(gg[best[1] - 1])}.${ok ? '' : ` Per questo traguardo ne servono ${g}.`}` : 'Ancora nessuna visione con la data.';
-      if (n){ const dentro = new Set(gg.slice(best[0], best[1])), seri = {}; datati.forEach(x => { if (dentro.has(new Date(x.ts).toLocaleDateString('sv'))) seri[x.sh.id] = (seri[x.sh.id] || 0) + 1; });
+      if (n){ const dentro = new Set(gg.slice(best[0], best[1])), seri = {}; datati.forEach(x => { if (dentro.has(giornoDi(x.ts))) seri[x.sh.id] = (seri[x.sh.id] || 0) + 1; });
         Object.entries(seri).sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([id, c]) => rows.push(rS(D.series[id], `${c} episod${c === 1 ? 'io' : 'i'} in quei giorni`))); } break; }
     case 'Commenti': {
       const l = [...ss.filter(sh => sh.notes).map(sh => ['s', sh]), ...seen.filter(m => m.comment).map(m => ['m', m])];
@@ -1953,14 +1958,14 @@ function troModal(d){
       tx = `Hai guardato <b>${l.length} generi</b>. Per ognuno, l'ultimo titolo visto:`;
       l.forEach(([g, n]) => { const fm = seen.filter(m => mainGen(m) === g && m.seenAt).sort((a, b) => b.seenAt.localeCompare(a.seenAt))[0], sm = ss.filter(sh => mainGen(sh) === g && Object.keys(sh.watched).length).sort((a, b) => (b.lastW || 0) - (a.lastW || 0))[0];
         const sub = `<b style="color:var(--a2)">${esc(g)}</b> · ${n} titol${n === 1 ? 'o' : 'i'}`;
-        if (fm && (!sm || fm.seenAt >= new Date(sm.lastW || 0).toLocaleDateString('sv'))) rows.push(rM(fm, sub)); else if (sm) rows.push(rS(sm, sub)); }); break; }
+        if (fm && (!sm || fm.seenAt >= giornoDi(sm.lastW || 0))) rows.push(rM(fm, sub)); else if (sm) rows.push(rS(sm, sub)); }); break; }
     case 'Nottambulo': {
-      const l = [...datati.filter(x => new Date(x.ts).getHours() < 5), ...seen.filter(m => m.seenTs && m.seenAt && new Date(m.seenTs).toLocaleDateString('sv') === m.seenAt && new Date(m.seenTs).getHours() < 5).map(m => ({m, ts:m.seenTs}))].sort((a, b) => b.ts - a.ts);
+      const l = [...datati.filter(x => new Date(x.ts).getHours() < 5), ...seen.filter(m => m.seenTs && m.seenAt && giornoDi(m.seenTs) === m.seenAt && new Date(m.seenTs).getHours() < 5).map(m => ({m, ts:m.seenTs}))].sort((a, b) => b.ts - a.ts);
       const nf = l.filter(x => x.m).length, ne = l.length - nf;
       tx = l.length ? `Dopo mezzanotte hai visto ${[ne ? `<b>${ne} episod${ne === 1 ? 'io' : 'i'}</b>` : '', nf ? `<b>${nf} film</b>` : ''].filter(Boolean).join(' e ')}. I più recenti:` : 'Niente dopo mezzanotte, per ora.';
       l.slice(0, 8).forEach(x => rows.push(x.m ? rM(x.m, `finito il ${giorno(x.ts)} alle ${ora(x.ts)}`) : rS(x.sh, `${eTx(x)}<br>${giorno(x.ts)} alle ${ora(x.ts)}`))); break; }
     case 'Puntuale': {
-      const l = datati.filter(x => x.e?.d && new Date(x.ts).toLocaleDateString('sv') === x.e.d).reverse();
+      const l = datati.filter(x => x.e?.d && giornoDi(x.ts) === x.e.d).reverse();
       tx = l.length ? `Hai visto <b>${l.length} episod${l.length === 1 ? 'io' : 'i'}</b> il giorno stesso dell'uscita. I più recenti:` : 'Nessun episodio visto il giorno dell\'uscita, per ora.';
       l.slice(0, 8).forEach(x => rows.push(rS(x.sh, `${eTx(x)}<br>uscito e visto il ${giorno(x.ts)}`))); break; }
     case 'Medaglie d\'oro': {
@@ -1975,22 +1980,22 @@ function troModal(d){
       const l = [...ss.filter(sh => sh.myRating === 5).map(sh => rS(sh, 'serie', '★★★★★')), ...seen.filter(m => m.rating === 5).map(m => rM(m, m.year || 'film', '★★★★★'))];
       tx = `I tuoi <b>${l.length} titoli da cinque stelle</b>${ok ? '' : ` (ne servono ${g})`}:`; rows = l; break; }
     case 'Dodici mesi di fila': {
-      const ks = [...new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].map(k => k.slice(0, 7)))].sort(), n = k => +k.slice(0, 4) * 12 + +k.slice(5, 7);
+      const ks = [...new Set([...datati.map(x => giornoDi(x.ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].map(k => k.slice(0, 7)))].sort(), n = k => +k.slice(0, 4) * 12 + +k.slice(5, 7);
       let best = [], run = []; ks.forEach((k, i) => { run = i && n(k) - n(ks[i - 1]) === 1 ? [...run, k] : [k]; if (run.length >= best.length) best = run; });
-      const oraK = new Date().toLocaleDateString('sv').slice(0, 7), prevK = (() => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - 1); return t.toLocaleDateString('sv').slice(0, 7); })();
+      const oraK = oggi().slice(0, 7), prevK = (() => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - 1); return ymd(t).slice(0, 7); })();
       const viva = run.length && [oraK, prevK].includes(run.at(-1)) ? run.length : 0;
       const nomeM = k => `${MESI[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}`;
       tx = best.length ? `Il tuo record: <b>${best.length} mes${best.length === 1 ? 'e' : 'i'} di fila</b>, da ${nomeM(best[0])} a ${nomeM(best.at(-1))}.${viva ? ` La serie in corso è di <b>${viva} mes${viva === 1 ? 'e' : 'i'}</b>${viva < 12 ? `: guarda qualcosa ogni mese per arrivare a 12` : ''}.` : ' In questo momento nessuna serie in corso: ricomincia da questo mese.'} Il primo titolo di ogni mese del record:` : 'Guarda qualcosa ogni mese per 12 mesi di fila, anche a cavallo di due anni.';
-      best.slice(-12).forEach(k => { const f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => new Date(x.ts).toLocaleDateString('sv').startsWith(k));
-        const lab = `<b style="color:var(--a2)">${nomeM(k)}</b>`; if (f && (!e || f.seenAt <= new Date(e.ts).toLocaleDateString('sv'))) rows.push(rM(f, `${lab} · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `${lab} · ${eTx(e)}`)); }); break; }
+      best.slice(-12).forEach(k => { const f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => giornoDi(x.ts).startsWith(k));
+        const lab = `<b style="color:var(--a2)">${nomeM(k)}</b>`; if (f && (!e || f.seenAt <= giornoDi(e.ts))) rows.push(rM(f, `${lab} · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `${lab} · ${eTx(e)}`)); }); break; }
     case 'Anno pieno': {
-      const y = String(new Date().getFullYear()), mm = new Set([...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].filter(k => k.startsWith(y)).map(k => +k.slice(5, 7)));
+      const y = String(new Date().getFullYear()), mm = new Set([...datati.map(x => giornoDi(x.ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)].filter(k => k.startsWith(y)).map(k => +k.slice(5, 7)));
       const M = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-      const tutti = [...datati.map(x => new Date(x.ts).toLocaleDateString('sv')), ...seen.filter(m => m.seenAt).map(m => m.seenAt)];
+      const tutti = [...datati.map(x => giornoDi(x.ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)];
       const pieni = [...new Set(tutti.map(k => k.slice(0, 4)))].filter(a => a !== y && new Set(tutti.filter(k => k.startsWith(a)).map(k => k.slice(5, 7))).size === 12).sort();
       tx = `${pieni.length ? `Anno pieno già fatto nel <b>${pieni.join(', ')}</b>: tutti i 12 mesi. ` : ''}Nel ${y} hai visto qualcosa in <b>${mm.size} mesi su 12</b>: ${M.map((n, i) => mm.has(i + 1) ? `<b>${n}</b>` : `<span style="color:var(--mut2)">${n}</span>`).join(' · ')}. Il primo titolo di ogni mese:`;
-      for (let i = 1; i <= 12; i++){ const k = `${y}-${String(i).padStart(2, '0')}`, f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => new Date(x.ts).toLocaleDateString('sv').startsWith(k));
-        const nm = MESI[i - 1]; if (f && (!e || f.seenAt <= new Date(e.ts).toLocaleDateString('sv'))) rows.push(rM(f, `<b style="color:var(--a2)">${nm}</b> · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `<b style="color:var(--a2)">${nm}</b> · ${eTx(e)}`)); } break; }
+      for (let i = 1; i <= 12; i++){ const k = `${y}-${String(i).padStart(2, '0')}`, f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => giornoDi(x.ts).startsWith(k));
+        const nm = MESI[i - 1]; if (f && (!e || f.seenAt <= giornoDi(e.ts))) rows.push(rM(f, `<b style="color:var(--a2)">${nm}</b> · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `<b style="color:var(--a2)">${nm}</b> · ${eTx(e)}`)); } break; }
   }
   $('#mcard').innerHTML = `<div class="trdh"><i class="${ok ? '' : 'off'}">${d.ic}</i><div><div class="k">${ok ? 'Traguardo raggiunto' : 'Da raggiungere'}</div><h4>${esc(d.t)}</h4><p>${esc(d.s)}</p></div></div>
     ${tx ? `<p class="trdt">${tx}</p>` : ''}${lista(rows)}<div class="mrow"><button class="btn ghost" data-act="closeModal">Chiudi</button></div>`;
@@ -2081,7 +2086,6 @@ function albumSheet(keep){
 const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 function sfide(){
   const ss = Object.values(D.series), seen = Object.values(D.movies).filter(m => m.state === 'seen');
-  const giornoDi = ts => new Date(ts).toLocaleDateString('sv');
   const E = []; ss.forEach(sh => { const byId = Object.fromEntries(sh.eps.map(e => [e.i, e])); Object.entries(sh.watched).forEach(([id, ts]) => { if (ts > 1e11) E.push({sh, e:byId[id], ts, day:giornoDi(ts)}); }); });
   const F = seen.filter(m => m.seenAt).map(m => ({m, day:m.seenAt, ts:m.seenTs && giornoDi(m.seenTs) === m.seenAt ? m.seenTs : 0}));
   const notte = ts => ts && new Date(ts).getHours() < 5;
@@ -2116,11 +2120,11 @@ function sfide(){
   const gf = E.filter(x => x.e?.d && x.day === x.e.d && x.sh.status === 'Ended' && x.e === x.sh.eps.filter(e => e.d && e.d <= oggi()).at(-1));
   add('🏁', 'Gran finale', 'l\'ultimo episodio di una serie il giorno d\'uscita · solo serie TV', gf.length ? 1 : 0, 1, gf.length ? 'Finali visti il giorno stesso:' : 'Guarda l\'ultimo episodio di una serie il giorno in cui esce.', gf.map(x => rS(x.sh, `${epCode(x.e)} · ${fData(x.day)}`)));
   // 9. Weekend di cinema: 4 fine settimana di fila
-  const wk = new Set([...E.map(x => x.day), ...F.map(x => x.day)].filter(d => [0, 6].includes(new Date(d + 'T12:00').getDay())).map(d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() === 0 ? 1 : 0)); return t.toLocaleDateString('sv'); }));
+  const wk = new Set([...E.map(x => x.day), ...F.map(x => x.day)].filter(d => [0, 6].includes(new Date(d + 'T12:00').getDay())).map(d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() === 0 ? 1 : 0)); return ymd(t); }));
   const wl = [...wk].sort(); let wr = 0, wb = 0, wbEnd = '';
   wl.forEach((d, i) => { wr = i && new Date(d) - new Date(wl[i - 1]) === 7 * 864e5 ? wr + 1 : 1; if (wr > wb){ wb = wr; wbEnd = d; } });
-  const wkDi = d => { const t = new Date(d + 'T12:00'); if (![0, 6].includes(t.getDay())) return ''; t.setDate(t.getDate() - (t.getDay() === 0 ? 1 : 0)); return t.toLocaleDateString('sv'); };
-  const wkSet = new Set(); for (let k = 0; k < wb; k++){ const t = new Date(wbEnd + 'T12:00'); t.setDate(t.getDate() - 7 * k); wkSet.add(t.toLocaleDateString('sv')); }
+  const wkDi = d => { const t = new Date(d + 'T12:00'); if (![0, 6].includes(t.getDay())) return ''; t.setDate(t.getDate() - (t.getDay() === 0 ? 1 : 0)); return ymd(t); };
+  const wkSet = new Set(); for (let k = 0; k < wb; k++){ const t = new Date(wbEnd + 'T12:00'); t.setDate(t.getDate() - 7 * k); wkSet.add(ymd(t)); }
   const wkItems = [...F.filter(x => wkSet.has(wkDi(x.day))), ...Object.values(E.filter(x => wkSet.has(wkDi(x.day))).reduce((o, x) => { const k = x.sh.id + x.day; (o[k] = o[k] || []).push(x); return o; }, {}))].sort((a, b) => ((b.day || b[0].day)).localeCompare(a.day || a[0].day));
   const gs = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
   add('🗓️', 'Weekend di cinema', 'visioni in 4 weekend di fila · film e serie TV', wb, 4, wb ? `Il tuo record: <b>${wb} weekend di fila</b>${wb > 1 ? `, fino a quello del ${fData(wbEnd)}` : ''}. Cosa hai guardato:` : '', wkItems.slice(0, 20).map(x => Array.isArray(x) ? rS(x[0].sh, `${x.length} episod${x.length === 1 ? 'io' : 'i'} · ${gs(x[0].day)}`) : rM(x.m, gs(x.day))));
@@ -2136,8 +2140,8 @@ function sfide(){
     const nS = sh => Math.max(...sh.eps.map(e => e.s));
     const mesiDi = l => [...new Set(l)].sort();
     const filaMesi = l => { let r = 0, b = 0; l.forEach((d, i) => { const p = l[i - 1]; r = p && (+d.slice(0, 4) * 12 + +d.slice(5, 7)) - (+p.slice(0, 4) * 12 + +p.slice(5, 7)) === 1 ? r + 1 : 1; b = Math.max(b, r); }); return b; };
-    const settimana = d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() + 6) % 7); return t.toLocaleDateString('sv'); };
-    const weekend = d => { const t = new Date(d + 'T12:00'), g = t.getDay(); if (g !== 0 && g !== 6) return ''; t.setDate(t.getDate() - (g === 0 ? 1 : 0)); return t.toLocaleDateString('sv'); };
+    const settimana = d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() + 6) % 7); return ymd(t); };
+    const weekend = d => { const t = new Date(d + 'T12:00'), g = t.getDay(); if (g !== 0 && g !== 6) return ''; t.setDate(t.getDate() - (g === 0 ? 1 : 0)); return ymd(t); };
     const conta = l => { const o = {}; l.filter(Boolean).forEach(k => o[k] = (o[k] || 0) + 1); return Math.max(0, ...Object.values(o)); };
     const S = [ // [icona, nome, descrizione, (Ed, Fd, da) => [valore, obiettivo, righe]]
       ['🎬', 'Ciak, si comincia', 'inizia 3 serie dal primo episodio · solo serie TV', (Ed) => { const l = [...new Map(Ed.filter(x => x.e?.s === 1 && x.e?.n === 1).map(x => [x.sh.id, x])).values()]; return [l.length, 3, l.map(x => rS(x.sh, fData(x.day)))]; }],
@@ -2173,12 +2177,15 @@ function sfide(){
   }
 
   // ===== sfide del mese: 3 nuove il 1° di ogni mese =====
+  // 2.74: riassunto di ogni serie calcolato una volta sola (prima si ripassavano tutti gli episodi per ognuno dei mesi controllati)
+  const RIASS = new Map(), riass = sh => { let r = RIASS.get(sh); if (!r){ const v = Object.values(sh.watched), mx = Math.max(...v);
+    r = {fa:['finite','attesa'].includes(showStats(sh).st), ultimoMese:mx > 1e11 ? giornoDi(mx).slice(0, 7) : '', primoGiorno:v.length && v.every(t => t > 1e11) ? giornoDi(Math.min(...v)) : ''}; RIASS.set(sh, r); } return r; };
   const GENM = ['Commedia','Drammatico','Fantascienza','Thriller & Crime','Animazione','Avventura','Storico','Fantasy','Commedia','Horror & Mistero','Thriller & Crime','Animazione'];
   const POOL = [
     ['film4', '🎬', 'Quattro film', '4 film nel mese · solo film', l => [l.F.length, 4, l.F.map(x => rM(x.m, fData(x.day)))]],
     ['ep25', '📺', 'Venticinque episodi', '25 episodi nel mese · solo serie TV', l => { const c = {}; l.E.forEach(x => c[x.sh.id] = (c[x.sh.id] || 0) + 1); return [l.E.length, 25, Object.entries(c).sort((a, b) => b[1] - a[1]).map(([id, n]) => rS(D.series[id], `${n} episodi`))]; }],
-    ['fine', '🏁', 'Fine corsa', 'finisci una serie · solo serie TV', l => { const f = ss.filter(sh => ['finite','attesa'].includes(showStats(sh).st) && Object.values(sh.watched).some(t => t > 1e11 && giornoDi(t).slice(0, 7) === l.k) && Math.max(...Object.values(sh.watched)) > 1e11 && giornoDi(Math.max(...Object.values(sh.watched))).slice(0, 7) === l.k); return [f.length, 1, f.map(sh => rS(sh, 'finita questo mese'))]; }],
-    ['nuova', '🆕', 'Una serie nuova', 'inizia una serie mai vista · solo serie TV', l => { const f = ss.filter(sh => { const v = Object.values(sh.watched); return v.length && v.every(t => t > 1e11) && giornoDi(Math.min(...v)).slice(0, 7) === l.k; }); return [f.length, 1, f.map(sh => rS(sh, `iniziata il ${fData(giornoDi(Math.min(...Object.values(sh.watched))))}`))]; }],
+    ['fine', '🏁', 'Fine corsa', 'finisci una serie · solo serie TV', l => { const f = ss.filter(sh => { const r = riass(sh); return r.fa && r.ultimoMese === l.k; }); return [f.length, 1, f.map(sh => rS(sh, 'finita questo mese'))]; }],
+    ['nuova', '🆕', 'Una serie nuova', 'inizia una serie mai vista · solo serie TV', l => { const f = ss.filter(sh => { const r = riass(sh); return r.primoGiorno && r.primoGiorno.slice(0, 7) === l.k; }); return [f.length, 1, f.map(sh => rS(sh, `iniziata il ${fData(riass(sh).primoGiorno)}`))]; }],
     ['lista', '🧹', 'Dalla lista al divano', 'un film che aspettava da 3 mesi · solo film', l => { const f = l.F.filter(x => x.m.added && new Date(x.day) - x.m.added > 90 * 864e5); return [f.length, 1, f.map(x => rM(x.m, `in lista dal ${fData(giornoDi(x.m.added))}`))]; }],
     ['classico', '📽️', 'Un classico', 'un film del 1990 o prima · solo film', l => { const f = l.F.filter(x => x.m.year && +x.m.year <= 1990); return [f.length, 1, f.map(x => rM(x.m, x.m.year))]; }],
     ['varieta', '🌈', 'Tre generi', '3 generi diversi nel mese · film e serie TV', l => { const g = new Map(); [...l.F.map(x => ({g:mainGen(x.m), x, f:1})), ...l.E.map(x => ({g:mainGen(x.sh), x, f:0}))].sort((a, b) => a.x.day.localeCompare(b.x.day)).forEach(o => { if (o.g !== 'Altro' && !g.has(o.g)) g.set(o.g, o); });
@@ -2596,7 +2603,7 @@ const A = {
     $('#mcard').innerHTML = `<h3>${esc(showName(sh))} · ${epCode(e)}</h3><div class="s">${esc(epT(sh, e))}</div>
       <div class="lbl">Quando l'hai visto?</div>
       <div class="tchips" style="margin:0 0 8px"><button class="${v > 1e11 ? 'on' : ''}" data-act="whenD" data-w="d">In questa data</button><button class="${v > 1e11 ? '' : 'on'}" data-act="whenD" data-w="p">Tempo fa</button></div>
-      <input class="fld ${v > 1e11 ? '' : 'hide'}" type="date" id="rDate" value="${v > 1e11 ? new Date(v).toLocaleDateString('sv') : oggi()}" max="${oggi()}">
+      <input class="fld ${v > 1e11 ? '' : 'hide'}" type="date" id="rDate" value="${v > 1e11 ? giornoDi(v) : oggi()}" max="${oggi()}">
       <div class="mrow"><button class="btn ghost" data-act="closeModal">Annulla</button><button class="btn" data-act="saveEpWhen">Salva</button></div>`;
     $('#modal').classList.add('open');
   },
@@ -2770,7 +2777,7 @@ const A = {
     if (UI.rate.show){ const sh = D.series[UI.rate.id]; sh.myRating = UI.rate.r; sh.notes = $('#rCom').innerText.trim(); save(); $('#modal').classList.remove('open'); toast('✓ Giudizio salvato'); refreshView(); return; }
     const m = D.movies[UI.rate.id], first = m.state !== 'seen';
     Object.assign(m, {state:'seen', rating:UI.rate.r, seenAt:$('#rDate').classList.contains('hide') ? '' : ($('#rDate').value || oggi()), comment:$('#rCom').innerText.trim()});
-    if (m.seenAt === oggi()){ if (!m.seenTs || new Date(m.seenTs).toLocaleDateString('sv') !== m.seenAt) m.seenTs = Date.now(); } else m.seenTs = 0;
+    if (m.seenAt === oggi()){ if (!m.seenTs || giornoDi(m.seenTs) !== m.seenAt) m.seenTs = Date.now(); } else m.seenTs = 0;
     save(); $('#modal').classList.remove('open');
     if (first) toast(`🎬 <b>${esc(m.title)}</b> è nel tuo diario`);
     if (UI.open?.type === 'movie') movieSheet(m.id); else { UI.filmSeg = 'seen'; render(); }
@@ -2907,7 +2914,7 @@ async function checkNews(force){
   const ss = Object.values(D.series), ms = Object.values(D.movies).filter(m => m.state === 'todo' && !m.dropped && typeof m.id === 'number');
   if (!ss.length && !ms.length){ if (force) toast('Aggiungi qualche serie o film, poi controllo io'); return; }
   UI.busy = true; render();
-  const t = oggi(), since = D.lastCheck ? new Date(D.lastCheck).toLocaleDateString('sv') : addDays(t, -7), week = addDays(t, 7);
+  const t = oggi(), since = D.lastCheck ? giornoDi(D.lastCheck) : addDays(t, -7), week = addDays(t, 7);
   let errs = 0;
   for (const old of ss){
     if (old.dropped || old.stopped) continue;
@@ -3095,7 +3102,7 @@ function introStats(){
 /* ---------- MIGRAZIONE 1.7: tutto ciò che è stato inserito finora è storico ---------- */
 if (!D.mig17){
   Object.values(D.series).forEach(sh => Object.keys(sh.watched || {}).forEach(k => sh.watched[k] = 1));
-  Object.values(D.movies).forEach(m => { if (m.state === 'seen' && m.seenAt && m.added && m.seenAt === new Date(m.added).toLocaleDateString('sv')) m.seenAt = ''; });
+  Object.values(D.movies).forEach(m => { if (m.state === 'seen' && m.seenAt && m.added && m.seenAt === giornoDi(m.added)) m.seenAt = ''; });
   D.mig17 = true; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
 }
 
