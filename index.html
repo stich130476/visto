@@ -3568,19 +3568,17 @@ document.addEventListener('wheel', e => {
   sh.addEventListener('touchend', fine); sh.addEventListener('touchcancel', fine);
 })();
 /* ---------- 2.77: il tasto (o gesto) Indietro chiude schede e finestre invece di uscire dall'app (Android, browser) ---------- */
+// Quando si apre qualcosa si aggiunge UN segnaposto nella cronologia; il codice non torna mai indietro da solo
+// (così non si può mai uscire dalla pagina per sbaglio). Chiudendo con la X il segnaposto resta e viene riusato alla prossima apertura.
 (function(){
+  const ID = Date.now() + Math.random(); // segnaposto di questa apertura dell'app (quelli di prima di un ricaricamento non contano)
   const aperto = () => $('#sheet').classList.contains('open') || $('#modal').classList.contains('open') || !!$('#cele');
-  let ignora = false;
-  const controlla = () => {
-    if (aperto()){ if (!history.state?.visto) try { history.pushState({visto:1}, ''); } catch(e){} }
-    else if (history.state?.visto){ ignora = true; history.back(); }
-  };
+  const controlla = () => { if (aperto() && history.state?.visto !== ID) try { history.pushState({visto:ID}, ''); } catch(e){} };
   const osserva = el => new MutationObserver(controlla).observe(el, {attributes:true, attributeFilter:['class']});
   osserva($('#sheet')); osserva($('#modal'));
   addEventListener('popstate', () => {
-    if (ignora){ ignora = false; return; }
-    if ($('#cele')) A.celeOk(); else if ($('#modal').classList.contains('open')) A.closeModal(); else if ($('#sheet').classList.contains('open')){ document.activeElement?.blur?.(); closeSheet(); }
-    setTimeout(controlla, 0);
+    if ($('#cele')) A.celeOk(); else if ($('#modal').classList.contains('open')) A.closeModal(); else if ($('#sheet').classList.contains('open')){ document.activeElement?.blur?.(); closeSheet(); } else return;
+    setTimeout(controlla, 0); // se resta aperta la scheda di prima, serve un nuovo segnaposto
   });
 })();
 /* ---------- NOTIFICHE: aprono il titolo giusto (2.76) ---------- */
