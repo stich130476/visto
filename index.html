@@ -399,6 +399,11 @@ textarea.notes{min-height:110px;line-height:1.5}
 .fld:focus,textarea.notes:focus{border-color:rgba(255,154,77,.6)}
 
 /* SEARCH */
+#app>[hidden]{display:none!important}
+.fq{display:flex;align-items:center;gap:8px;margin:14px 0 4px;padding:0 14px;height:44px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.fq svg{width:17px;height:17px;color:var(--mut);flex:none}
+.fq input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:16px;color:var(--txt)}
+.fq input::-webkit-search-cancel-button{opacity:.5}
 .sbar{position:sticky;top:0;z-index:3;padding:calc(var(--st) + 10px) 18px 12px;background:linear-gradient(var(--bg) 80%,transparent);display:flex;gap:10px;align-items:center}
 .sbar .in{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
 .sbar .in svg{width:18px;height:18px;color:var(--mut)}
@@ -842,7 +847,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.76';
+const VERSIONE = '2.77';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1145,6 +1150,7 @@ function render(){
     <button class="rb" data-act="search" aria-label="Cerca">${I.search}</button></div>`;
   const body = UI.tab === 'serie' ? renderSerie() : UI.tab === 'film' ? renderFilm() : renderIo();
   $('#app').innerHTML = top + (UI.tab !== 'io' ? renderNews() : '') + body;
+  if (UI.fq) filtraVisti();
   requestAnimationFrame(() => document.querySelectorAll('.tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); }));
 }
 
@@ -1222,6 +1228,19 @@ function capSerie(x){
   return x.sh.net || (x.sh.premiered || '').slice(0, 4);
 }
 
+const cercabile = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function filtraVisti(){
+  const q = cercabile(UI.fq || '').trim(), app = $('#app'); if (!$('#fq')) return;
+  let vis = 0, mese = null, nel = 0;
+  const chiudi = () => { if (mese) mese.hidden = !nel; };
+  [...app.children].forEach(el => {
+    if (el.classList.contains('month')){ chiudi(); mese = el; nel = 0; return; }
+    if (!el.dataset.q) return;
+    const ok = !q || q.split(/\s+/).every(w => el.dataset.q.includes(w)); el.hidden = !ok; if (ok){ vis++; nel++; }
+  }); chiudi();
+  app.querySelector('.fq0').hidden = vis > 0;
+}
+document.addEventListener('input', e => { if (e.target.id === 'fq'){ UI.fq = e.target.value; filtraVisti(); } });
 function renderFilm(){
   const all = Object.values(D.movies);
   const boc = all.filter(m => m.dropped).sort((a, b) => (b.seenAt || '').localeCompare(a.seenAt || '') || b.added - a.added);
@@ -1247,10 +1266,12 @@ function renderFilm(){
   }
   if (!seen.length) return h + `<div class="empty fadein"><div class="ic">🎬</div><h3>Il tuo diario è vuoto</h3><p>Quando vedi un film, segnalo come visto: qui ritroverai il tuo voto e i tuoi commenti.</p></div>`;
   let cur = '';
+  // 2.77: ricerca tra i film visti (titolo, titolo originale, regista o anno), senza perdere la tastiera mentre scrivi
+  h += `<div class="fq fadein">${I.search}<input id="fq" type="search" placeholder="Cerca tra i ${seen.length} film visti" value="${esc(UI.fq || '')}" autocomplete="off" enterkeyhint="search"></div><p class="hint fq0" hidden>Nessun film visto con questo nome.</p>`;
   return h + seen.map(m => {
     const mo = m.seenAt ? new Date(m.seenAt + 'T12:00').toLocaleDateString('it-IT', {month:'long', year:'numeric'}) : 'Visti in passato';
     const head = mo !== cur ? `<div class="month">${esc(mo)}</div>` : ''; cur = mo;
-    return head + `<button class="dia fadein" data-act="openMovie" data-id="${m.id}">${poster(movImg(m, 'w185'), m.title, 'pimg')}
+    return head + `<button class="dia fadein" data-act="openMovie" data-id="${m.id}" data-q="${esc(cercabile([m.title, m.orig, m.director, m.year].join(' ')))}">${poster(movImg(m, 'w185'), m.title, 'pimg')}
       <div style="min-width:0"><div class="tt">${esc(m.title)}</div><div class="mt">${esc([m.year, m.director].filter(Boolean).join(' · '))}${m.seenAt ? ' · visto il ' + esc(fData(m.seenAt)) : ''}</div>
       ${stars(m.rating)}${m.comment ? `<div class="cm">“${esc(m.comment)}”</div>` : ''}</div></button>`;
   }).join('');
@@ -1291,7 +1312,7 @@ function renderIo(){
   const dated = wd.reduce((a, b) => a + b, 0);
   const mar = Object.entries(perDay).sort((a, b) => b[1].n - a[1].n)[0];
   const marShow = mar ? Object.entries(mar[1].s).sort((a, b) => b[1] - a[1])[0][0] : '';
-  const GIORNI = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'], wmx = Math.max(1, ...wd), wbest = wd.indexOf(Math.max(...wd));
+  const GIORNI = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'], wbest = wd.indexOf(Math.max(...wd));
   // traguardi
   const finite = ss.filter(sh => ['finite','attesa'].includes(showStats(sh).st) && Object.keys(sh.watched).length).length;
   const commenti = ss.filter(sh => sh.notes).length + seen.filter(m => m.comment).length;
@@ -1647,14 +1668,6 @@ function recRow(kind){
   const list = recItems(kind); if (!list.length) return '';
   return `<h2 class="sec">Consigliati per te</h2><div class="recrow">${list.map(r => `<button class="pc-it fadein" data-act="recOpen" data-k="${kind}" data-id="${r.id}">${poster(IMG + 'w342' + r.poster, r.title, 'pst', r.vote ? `<span class="bdg">★ ${r.vote.toFixed(1)}</span>` : '')}<div class="cap">${esc(r.title)}</div><div class="recwhy">Perché ti è piaciuto ${esc(r.why)}</div></button>`).join('')}</div>`;
 }
-function recModal(kind, id){
-  const r = (load(RECS)?.[kind] || []).find(x => x.id == id); if (!r) return;
-  $('#mcard').innerHTML = `<div class="pick" style="align-items:flex-start">${poster(IMG + 'w342' + r.poster, r.title, 'pimg')}<div><div class="k">Perché ti è piaciuto ${esc(r.why)}</div><h4>${esc(r.title)}</h4><p>${esc([r.year, r.vote ? '★ ' + r.vote.toFixed(1) : ''].filter(Boolean).join(' · '))}</p></div></div>
-    ${r.plot ? `<p class="plot" style="margin-top:14px;max-height:180px;overflow:auto">${esc(r.plot)}</p>` : ''}
-    <div class="mrow">${kind === 'movies' ? `<div class="mrow" style="margin:0;flex:1"><button class="btn ghost" data-act="addMovie" data-id="${r.id}" data-s="seen" data-rec="1">Già visto</button><button class="btn" data-act="addMovie" data-id="${r.id}" data-s="todo" data-rec="1">Da vedere</button></div>`
-      : `<button class="btn ghost" data-act="closeModal">Non ora</button><button class="btn" data-act="addShow" data-src="tmdb" data-id="${r.id}" data-rec="1">Aggiungi</button>`}</div>`;
-  $('#modal').classList.add('open');
-}
 
 /* ---------- IL MIO ANNO ---------- */
 function anniDisponibili(){
@@ -1916,7 +1929,6 @@ async function anteprima(k, id, keep){
 }
 // Traguardi: quando ne raggiungi uno nuovo, festa con i pop-corn
 function controllaTraguardi(){
-  const ml = D.movies[458253]; if (ml && ml.state === 'seen' && ml.seenAt === '2026-11-16' && !ml.seenTs) ml.seenTs = new Date('2026-11-16T03:00:00').getTime(); // finito verso le 3 (detto da Stefano)
   if (!Object.keys(D.series).length && !Object.keys(D.movies).length) return;
   try { renderIo(); } catch(e){ return; }
   const ora = UI.tro || []; if (!ora.length) return;
@@ -2441,14 +2453,6 @@ function suggeriti(lista){
       why:x.tuo ? 'Il tuo genere' : 'Ben recensito'}))
     .sort((a, b) => b.sc - a.sc).slice(0, 6);
   return [...best, ...resto];
-}
-function pvModal(kind, id){
-  const x = PERS[UI.open?.id]?._lista?.find(y => y.kind === kind && y.id == id); if (!x) return;
-  $('#mcard').innerHTML = `<div class="pick" style="align-items:flex-start">${poster(x.img, x.t, 'pimg')}<div><div class="k">${kind === 'movie' ? 'Film' : 'Serie TV'}${x.ch ? ' · ' + esc(x.ch) : ''}</div><h4>${esc(x.t)}</h4><p>${esc(x.y || '')}</p></div></div>
-    ${x.plot ? `<p class="plot" style="margin-top:14px;max-height:180px;overflow:auto">${esc(x.plot)}</p>` : ''}
-    <div class="mrow">${kind === 'movie' ? `<div class="mrow" style="margin:0;flex:1"><button class="btn ghost" data-act="addMovie" data-id="${x.id}" data-s="seen" data-rec="1">Già visto</button><button class="btn" data-act="addMovie" data-id="${x.id}" data-s="todo" data-rec="1">Da vedere</button></div>`
-      : `<button class="btn ghost" data-act="closeModal">Non ora</button><button class="btn" data-act="addShow" data-src="tmdb" data-id="${x.id}" data-rec="1">Aggiungi</button>`}</div>`;
-  $('#modal').classList.add('open');
 }
 
 /* ---------- RICERCA ---------- */
@@ -3524,7 +3528,7 @@ async function attivaNotifiche(){
 /* ---------- AGGIORNAMENTO AUTOMATICO ---------- */
 async function checkUpdate(){
   try {
-    const r = await fetch('./index.html?nc=' + Date.now(), {cache:'no-store'});
+    const r = await fetch('./index.html', {cache:'no-cache'}); // 2.77: se l'app non è cambiata GitHub risponde "uguale" e non si riscaricano 350 KB
     const m = (await r.text()).match(/const VERSIONE = '([0-9.]+)'/);
     if (m && m[1] !== VERSIONE){ try { sessionStorage.setItem('vistoUpd', m[1]); } catch(e){} toast(`✨ Aggiorno Visto! alla versione ${m[1]}…`); setTimeout(() => location.replace('./?v=' + m[1]), 1200); }
   } catch(e){}
@@ -3540,6 +3544,45 @@ document.addEventListener('wheel', e => {
   if ((e.deltaY < 0 && r.scrollLeft <= 0) || (e.deltaY > 0 && r.scrollLeft >= max - 1)) return;
   e.preventDefault(); r.scrollLeft += e.deltaY;
 }, {passive:false});
+/* ---------- 2.77: chiudere le schede scorrendo in giù (iPhone, iPad, Android) ---------- */
+(function(){
+  const sh = $('#sheet'); let y0 = null, x0 = 0, dy = 0, attivo = false, t0 = 0;
+  sh.addEventListener('touchstart', e => {
+    if (sh.scrollTop > 0 || e.touches.length > 1 || $('#modal').classList.contains('open') || e.target.closest('input,textarea,.nrow,.recrow,.castrow,.schips,.tpath')){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; attivo = false; t0 = Date.now();
+  }, {passive:true});
+  sh.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    const d = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!attivo){
+      if (d > 10 && d > Math.abs(dx) * 1.5 && sh.scrollTop <= 0){ attivo = true; sh.style.transition = 'none'; }
+      else { if (Math.abs(dx) > 10 || d < -5) y0 = null; return; }
+    }
+    dy = Math.max(0, d); sh.style.transform = `translateY(${dy * .85}px)`; e.preventDefault();
+  }, {passive:false});
+  const fine = () => {
+    if (y0 === null || !attivo){ y0 = null; return; }
+    y0 = null; attivo = false; const veloce = dy / Math.max(1, Date.now() - t0) > .7;
+    sh.style.transition = ''; if (dy > 130 || (veloce && dy > 40)){ document.activeElement?.blur?.(); closeSheet(); } sh.style.transform = '';
+  };
+  sh.addEventListener('touchend', fine); sh.addEventListener('touchcancel', fine);
+})();
+/* ---------- 2.77: il tasto (o gesto) Indietro chiude schede e finestre invece di uscire dall'app (Android, browser) ---------- */
+(function(){
+  const aperto = () => $('#sheet').classList.contains('open') || $('#modal').classList.contains('open') || !!$('#cele');
+  let ignora = false;
+  const controlla = () => {
+    if (aperto()){ if (!history.state?.visto) try { history.pushState({visto:1}, ''); } catch(e){} }
+    else if (history.state?.visto){ ignora = true; history.back(); }
+  };
+  const osserva = el => new MutationObserver(controlla).observe(el, {attributes:true, attributeFilter:['class']});
+  osserva($('#sheet')); osserva($('#modal'));
+  addEventListener('popstate', () => {
+    if (ignora){ ignora = false; return; }
+    if ($('#cele')) A.celeOk(); else if ($('#modal').classList.contains('open')) A.closeModal(); else if ($('#sheet').classList.contains('open')){ document.activeElement?.blur?.(); closeSheet(); }
+    setTimeout(controlla, 0);
+  });
+})();
 /* ---------- NOTIFICHE: aprono il titolo giusto (2.76) ---------- */
 // Il link della notifica è #s=ID (serie), #m=ID (film) o #io. Se il titolo non c'è ancora (dati non letti), si riprova dopo la sincronizzazione.
 function apriLink(h){
