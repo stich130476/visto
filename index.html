@@ -1908,7 +1908,7 @@ function troModal(d){
   const SF = UI.sf || sfide(), fx = SF.fisse.find(x => x.t === d.f);
   if (fx){ tx = fx.tx || ''; rows = fx.rows.map(sfR); }
   else if (d.f.startsWith('mese:')){ const x = SF.mese.sfide.find(z => 'mese:' + z.id === d.f);
-    if (x){ tx = `Sfida di <b>${SF.mese.nome}</b>: ${x.ok ? 'completata! ✓' : `sei a <b>${Math.min(x.cur, x.goal)} su ${x.goal}</b>, hai ancora ${SF.gg} giorn${SF.gg === 1 ? 'o' : 'i'}.`}${x.rows.length ? ' Finora:' : ''}`; rows = x.rows.map(sfR); } }
+    if (x){ tx = `Sfida di <b>${SF.mese.nome}</b>: ${x.ok ? 'completata! ✓' : `sei a <b>${Math.min(x.cur, x.goal)} su ${x.goal}</b>, hai ancora ${SF.gg} giorn${SF.gg === 1 ? 'o' : 'i'}.`}${x.rows.length ? (x.ok ? ' Grazie a:' : ' Finora:') : ''}`; rows = x.rows.map(sfR); } }
   else if (d.f.startsWith('bach:')){ const b = d.f === 'bach:cur' ? SF.mese : SF.bach.find(z => 'bach:' + z.k === d.f);
     if (b){ tx = `Le tre sfide di <b>${b.nome} ${b.anno}</b>, con i titoli che le hanno fatte avanzare:`; rows = b.sfide.flatMap(x => [`<div class="sfh ${x.ok ? 'ok' : ''}"><i>${x.ic}${x.ok ? '<em class="ck">✓</em>' : ''}</i><div><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div><span>${x.ok ? '✓ fatta' : Math.min(x.cur, x.goal) + '/' + x.goal}</span></div>`, ...(x.rows.length ? x.rows.map(sfR) : [`<p class="sfv">${x.cur ? 'Conta i giorni o i generi, non singoli titoli.' : 'Ancora nessun titolo.'}</p>`])]); } }
   switch (fx || d.f.includes(':') ? '' : d.f){
