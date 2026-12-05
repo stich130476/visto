@@ -847,7 +847,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.78';
+const VERSIONE = '2.79';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -885,6 +885,7 @@ const normGen = (...lists) => [...new Set(lists.flat().filter(Boolean).flatMap(g
 
 /* ---------- STATO ---------- */
 let D = load(KEY) || {v:1, upd:0, series:{}, movies:{}, news:[], lastCheck:0};
+completaEpisodi(D, null, null); // 2.79: una serie rimasta senza episodi viene segnata e poi riscaricata
 let C = Object.assign({tmdb:'', ghUser:'', ghRepo:'visto-dati', ghToken:'', intro:true, archivio:true, sha:'', lastSync:0, syncErr:''}, load(CFG) || {});
 let UI = {tab:'serie', filmSeg:'todo', serSeg:'corso', season:{}, searchType:null, busy:false};
 const MQ = matchMedia('(prefers-color-scheme: light)');
@@ -2919,7 +2920,7 @@ const A = {
   },
   import(){
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { try { const x = JSON.parse(await i.files[0].text()); if (!x.series || !x.movies) throw 0; D = x; save(); render(); toast('✓ Copia importata'); } catch(e){ toast('File non valido'); } };
+    i.onchange = async () => { try { const x = JSON.parse(await i.files[0].text()); if (!x.series || !x.movies) throw 0; completaEpisodi(x, null, D.series); D = x; save(); render(); riparaEpisodi(); toast('✓ Copia importata'); } catch(e){ toast('File non valido'); } };
     i.click();
   }
 };
@@ -2992,7 +2993,7 @@ async function checkNews(force){
       const fresh = nu.eps.filter(e => e.d && e.d > since && e.d <= t && !old.watched[e.i]);
       const keep = {vs:old.vs, watched:old.watched, paused:old.paused, dropped:old.dropped, stopped:old.stopped, closed:old.closed, notes:old.notes, myRating:old.myRating, lastFull:old.lastFull, added:old.added, lastW:old.lastW, tmdb:old.tmdb, myGen:old.myGen, myPoster:old.myPoster, autoP:old.autoP, itName:old.itName, itPlot:old.itPlot, back:old.back, poster:old.poster, prov:old.prov, itEp:old.itEp};
       keep.tmg = old.tmg; keep.genres = normGen(nu.tvg, old.tmg || []);
-      for (const k in old) if (!(k in nu) && !(k in keep)) keep[k] = old[k]; // 2.73: voti e nomi delle stagioni (sv, sn) e ogni dato futuro non vanno persi
+      for (const k in old) if (!(k in nu) && !(k in keep) && k !== 'epMancanti') keep[k] = old[k]; // 2.73: voti e nomi delle stagioni (sv, sn) e ogni dato futuro non vanno persi
       D.series[old.id] = Object.assign(nu, keep);
       const sh = D.series[old.id], name = showName(sh), img = showImg(sh, 'w185');
       if (C.tmdb && (fresh.length || nu.eps.length !== old.eps.length)) await enrichShow(sh, sh.tmdb);
@@ -3039,8 +3040,8 @@ const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,
 // - GitHub cambiato da un altro dispositivo → si prende GitHub (le modifiche locali non inviate restano in una copia di riserva, visto-scarto).
 // - GitHub fermo e qui ci sono modifiche → si inviano.
 // Prima della prima lettura di GitHub non si invia mai niente: un dispositivo rimasto chiuso a lungo non può più sovrascrivere i dati buoni.
-async function leggiRemoto(){
-  const r = await fetch(ghUrl() + '?t=' + Date.now(), {headers:ghH(), cache:'no-store'});
+async function leggiRemoto(url = ghUrl()){
+  const r = await fetch(url + '?t=' + Date.now(), {headers:ghH(), cache:'no-store'});
   if (r.status === 404) return {nuovo:true};
   if (r.status === 401) throw new Error('token non valido');
   if (!r.ok) throw new Error('GitHub ' + r.status);
@@ -3059,15 +3060,80 @@ async function impronta(){
   try {
     const r = await fetch(ghUrl().replace(/\/visto\.json$/, '') + '?t=' + Date.now(), {headers:ghH(), cache:'no-store'});
     if (!r.ok) return null;
-    const f = (await r.json()).find?.(x => x.name === 'visto.json');
-    return f?.sha || null;
+    const l = await r.json(); if (!Array.isArray(l)) return null;
+    const sha = n => l.find(x => x.name === n)?.sha || '';
+    return {v:sha('visto.json'), e:sha('episodi.json')};
   } catch(e){ return null; }
+}
+/* ---------- 2.79: gli elenchi degli episodi stanno in un file a parte (episodi.json) ----------
+   visto.json tiene i tuoi dati (spunte, voti, film…) e viaggia a ogni modifica; episodi.json (titoli, date, durate degli episodi,
+   sempre riscaricabili) viaggia solo quando cambia davvero. Sul telefono i dati restano interi come prima. */
+const epUrl = () => ghUrl().replace(/visto\.json$/, 'episodi.json');
+const firma = t => { let h = 2166136261; for (let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + t.length; };
+function separa(){
+  const series = {}, episodi = {};
+  for (const [id, sh] of Object.entries(D.series)){
+    const {eps, itEp, epMancanti, ...resto} = sh; series[id] = resto;
+    if (!epMancanti) episodi[id] = itEp && Object.keys(itEp).length ? {eps, itEp} : {eps};
+  }
+  return {dati:Object.assign({}, D, {series, epFile:1}), episodi};
+}
+// Ogni serie deve avere i suoi episodi: dal file episodi, se no da quelli già sul telefono, se no si segna da riscaricare
+function completaEpisodi(dati, mappa, prima){
+  for (const [id, sh] of Object.entries(dati.series || {})){
+    const m = mappa?.[id], p = prima?.[id];
+    if (m?.eps){ sh.eps = m.eps; if (m.itEp) sh.itEp = m.itEp; else if (!sh.itEp && p?.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
+    else if (!Array.isArray(sh.eps) || sh.epMancanti){
+      if (Array.isArray(p?.eps) && !p.epMancanti){ sh.eps = p.eps; if (p.itEp && !sh.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
+      else { sh.eps = sh.eps || []; sh.epMancanti = 1; }
+    }
+  }
+}
+async function leggiEpisodi(){ const {nuovo, sha, remote} = await leggiRemoto(epUrl()); return nuovo ? {sha:'', mappa:{}} : {sha, mappa:remote || {}}; }
+const ricordaFirmaEpisodi = () => { if (!Object.values(D.series).some(s => s.epMancanti)) C.epFirma = firma(JSON.stringify(separa().episodi)); };
+// riscarica da TVmaze (e i titoli italiani da TMDB) gli episodi delle serie rimaste senza: succede solo in casi rari
+async function riparaEpisodi(){
+  const da = Object.values(D.series).filter(s => s.epMancanti); if (!da.length || UI.ripara) return; UI.ripara = true;
+  try {
+    for (const sh of da){
+      try {
+        const nu = await fetchShow(sh.id); if (!D.series[sh.id]) continue;
+        const x = D.series[sh.id]; x.eps = nu.eps; delete x.epMancanti;
+        if (C.tmdb && x.tmdb) try {
+          const t = await tmdb(`/tv/${x.tmdb}`), itEp = {};
+          for (const se of (t.seasons || []).filter(q => q.season_number > 0)){
+            try { const r = await tmdb(`/tv/${x.tmdb}/season/${se.season_number}`);
+              (r.episodes || []).forEach(e => { if (e.name && !/^(Episodio|Episode) \d+$/i.test(e.name.trim())) itEp[se.season_number + '-' + e.episode_number] = e.name; }); } catch(e){}
+          }
+          if (Object.keys(itEp).length) x.itEp = itEp;
+        } catch(e){}
+        await sleep(400);
+      } catch(e){}
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
+    if (!Object.values(D.series).some(s => s.epMancanti)) pushLater(); // ora si può aggiornare anche episodi.json
+    if (!$('#sheet').classList.contains('open')) render();
+  } finally { UI.ripara = false; }
+}
+async function mandaEpisodi(testo){
+  const put = sha => fetch(epUrl(), {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, ghH()),
+    body:JSON.stringify(Object.assign({message:'Visto: episodi ' + new Date().toLocaleString('it-IT'), content:b64e(testo)}, sha ? {sha} : {}))});
+  let r = await put(C.shaEp);
+  if (r.status === 409 || r.status === 422){ const imp = await impronta(); r = await put(imp?.e || undefined); } // sono dati riscaricabili: vince l'ultimo
+  if (!r.ok) throw new Error('GitHub episodi ' + r.status);
+  C.shaEp = (await r.json()).content.sha;
 }
 async function pull(pushIfOlder, daInvio){
   if (!C.ghToken || !C.ghUser) return;
   if (UI.catena && !daInvio) await UI.catena.catch(() => {}); // 2.73: mai leggere a metà di un invio
   try {
-    if (C.sha && C.base !== undefined && !daInvio && await impronta() === C.sha){ // GitHub fermo: si manda solo quello che c'è di nuovo qui
+    const imp = daInvio ? null : await impronta();
+    if (imp?.e && imp.e !== C.shaEp && imp.v === C.sha){ // 2.79: sono cambiati solo gli episodi (da un altro dispositivo)
+      const {sha:se, mappa} = await leggiEpisodi(); completaEpisodi(D, mappa, null); C.shaEp = se; ricordaFirmaEpisodi();
+      try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
+      if (!$('#sheet').classList.contains('open')) render();
+    }
+    if (C.sha && C.base !== undefined && !daInvio && imp?.v === C.sha){ // GitHub fermo: si manda solo quello che c'è di nuovo qui
       UI.letto = true;
       if (D.upd > C.base && pushIfOlder !== false) await push();
       C.syncErr = ''; C.lastSync = Date.now(); saveCfg(); return;
@@ -3075,6 +3141,12 @@ async function pull(pushIfOlder, daInvio){
     const {nuovo, sha, remote} = await leggiRemoto();
     if (nuovo){ C.sha = ''; C.syncErr = ''; saveCfg(); UI.letto = true; if (!daInvio) await push(); else UI.ancora = true; return; }
     C.sha = sha; UI.letto = true;
+    if (remote?.epFile){ // 2.79: gli episodi sono a parte; si scaricano solo se cambiati (o se mancano del tutto)
+      let mappa = null;
+      if (!imp || !imp.e || imp.e !== C.shaEp || !C.shaEp){ const ep = await leggiEpisodi(); mappa = ep.mappa; C.shaEp = ep.sha; }
+      completaEpisodi(remote, mappa, D.series);
+      if (mappa) completaEpisodi(D, mappa, null);
+    }
     const vuoto = !Object.keys(D.series).length && !Object.keys(D.movies).length;
     if (remote && remote.tmdbKey && !C.tmdb){ C.tmdb = remote.tmdbKey; saveCfg(); }
     const remotoPieno = remote && (Object.keys(remote.series || {}).length || Object.keys(remote.movies || {}).length);
@@ -3085,6 +3157,8 @@ async function pull(pushIfOlder, daInvio){
       D = remote; C.base = remote.upd; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
       if (!$('#sheet').classList.contains('open')) render();
     }
+    if (remote?.epFile) ricordaFirmaEpisodi();
+    if (Object.values(D.series).some(s => s.epMancanti)) setTimeout(riparaEpisodi, 500);
     else if (remote && D.upd > remote.upd && pushIfOlder !== false) await push();
     else if (remote) C.base = remote.upd;
     C.syncErr = ''; C.lastSync = Date.now(); saveCfg();
@@ -3105,7 +3179,13 @@ function push(){
 async function invia(retry){
   try {
     const upd = D.upd; // la versione che parte davvero
-    const body = {message:'Visto: aggiornamento ' + new Date().toLocaleString('it-IT'), content:b64e(JSON.stringify(D))};
+    const {dati, episodi} = separa();
+    // 2.79: prima gli episodi, e solo se sono cambiati (e se nessuna serie è in attesa di riscaricarli)
+    if (!Object.values(D.series).some(s => s.epMancanti)){
+      const testo = JSON.stringify(episodi), f = firma(testo);
+      if (f !== C.epFirma) try { await mandaEpisodi(testo); C.epFirma = f; } catch(e){ /* i tuoi dati partono comunque; gli episodi al prossimo giro */ }
+    }
+    const body = {message:'Visto: aggiornamento ' + new Date().toLocaleString('it-IT'), content:b64e(JSON.stringify(dati))};
     if (C.sha) body.sha = C.sha;
     const r = await fetch(ghUrl(), {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, ghH()), body:JSON.stringify(body)});
     if ((r.status === 409 || r.status === 422) && retry){

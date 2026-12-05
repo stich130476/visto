@@ -13,6 +13,8 @@ if (!vapid?.privateKey){ console.log('Chiavi delle notifiche non ancora create: 
 webpush.setVapidDetails('https://github.com/stich130476/visto', vapid.publicKey, vapid.privateKey);
 
 const dati = leggi('visto.json', {series: {}, movies: {}});
+// Visto! 2.79: gli elenchi degli episodi stanno in episodi.json (se c'è)
+for (const [id, e] of Object.entries(leggi('episodi.json', {}))) if (dati.series?.[id] && !dati.series[id].eps) Object.assign(dati.series[id], e);
 const push = leggi('push.json', {subs: {}});
 const stato = Object.assign({init: false, maxS: {}, prov: {}, sent: {}, welcomed: {}}, leggi('notifiche-stato.json', {}));
 const msgs = [];
