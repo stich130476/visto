@@ -865,7 +865,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.80';
+const VERSIONE = '2.81';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1418,7 +1418,7 @@ function renderIo(){
     <div class="set"><div class="l"><b>Aspetto</b><small>${PC.matches ? 'Giorno, notte o automatico: sul computer notte dalle 19 alle 7' : 'Giorno, notte o automatico come il dispositivo'}</small></div><div class="theme3">${[['auto','Auto'],['light','☀︎ Giorno'],['dark','☾ Notte']].map(([v, l]) => `<button class="${(C.theme || 'auto') === v ? 'on' : ''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="set"><div class="l"><b>Notifiche</b><small>${esc(statoNotifiche().t)}</small></div><button class="btn small ${statoNotifiche().ok ? 'ghost' : ''}" data-act="push">${statoNotifiche().ok ? 'Riattiva' : '🔔 Attiva'}</button></div>
     <div class="set"><div class="l"><b>App di musica</b><small>Dove si aprono i brani delle colonne sonore</small></div><button class="btn small ghost" data-act="musicaApri">${esc(musica()[0])} ›</button></div>
-    <div class="set"><div class="l"><b>Intro all'avvio</b><small>Il collage di locandine quando apri l'app</small></div><button class="sw ${C.intro ? 'on' : ''}" data-act="toggleIntro" aria-label="Intro"></button></div>
+    <div class="set"><div class="l"><b>Intro all'avvio</b><small>Il sipario con le locandine, alla prima apertura della giornata</small></div><button class="sw ${C.intro ? 'on' : ''}" data-act="toggleIntro" aria-label="Intro"></button></div>
     <div class="set"><div class="l"><b>Modalità archivio</b><small>Attivala mentre inserisci serie e film visti in passato: non falseranno le statistiche di oggi</small></div><button class="sw ${C.archivio ? 'on' : ''}" data-act="toggleArch" aria-label="Archivio"></button></div>
     <div class="set"><div class="l"><b>Novità</b><small>${D.lastCheck ? 'Ultimo controllo ' + new Date(D.lastCheck).toLocaleString('it-IT', {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Mai controllato'} · automatico ogni settimana</small></div><button class="btn small ghost" data-act="checkNews">Controlla</button></div>
     ${ioNews()}
@@ -2942,7 +2942,7 @@ const A = {
   cercaVoto(d){ ricercaVoti(d.k); },
   push(){ attivaNotifiche(); },
   theme(d){ C.theme = d.v; saveCfg(); applyTheme(); render(); },
-  toggleIntro(){ C.intro = !C.intro; saveCfg(); render(); },
+  toggleIntro(){ C.intro = !C.intro; if (C.intro) delete C.introGiorno; saveCfg(); render(); },
   async saveTmdb(){
     C.tmdb = $('#tmdbKey').value.trim(); saveCfg();
     if (!C.tmdb) return toast('Chiave rimossa');
@@ -3795,7 +3795,8 @@ navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo ===
   let upd = null; try { upd = sessionStorage.getItem('vistoUpd'); sessionStorage.removeItem('vistoUpd'); } catch(e){}
   if (upd){ $('#intro')?.remove(); setTimeout(() => toast(`✨ Visto! aggiornata alla versione <b>${VERSIONE}</b>`), 400); }
   else if (link) $('#intro')?.remove(); // da una notifica si va dritti al titolo
-  else if (C.intro){
+  else if (C.intro && C.introGiorno !== oggi()){ // 2.81: il sipario solo alla prima apertura della giornata, poi l'app si apre subito
+    C.introGiorno = oggi(); saveCfg();
     introStats(); polvere();
     const cache = load(POSTERS); buildWall(cache?.list || []);
     posterPool().then(list => { if (!cache && list.length) buildWall(list); });
