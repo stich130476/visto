@@ -283,11 +283,6 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .seg button span{font-size:12px;color:var(--mut2);margin-left:4px}
 .seg.two{flex-wrap:wrap;gap:4px}
 .seg.two button{flex:1 1 30%;padding:9px 6px;white-space:nowrap}
-/* 2.80: le sezioni delle serie su una riga sola, che scorre se non ci stanno (prima due righe) */
-.seg.scr{overflow-x:auto;scrollbar-width:none;gap:2px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
-.seg.scr.fine{-webkit-mask-image:none;mask-image:none}
-.seg.scr::-webkit-scrollbar{display:none}
-.seg.scr button{flex:1 0 auto;padding:9px 13px;white-space:nowrap}
 /* 2.80: pallino della sincronizzazione accanto al nome */
 .sdot{width:22px;height:22px;display:none;place-items:center;margin-left:-4px}
 .sdot i{width:8px;height:8px;border-radius:50%;background:var(--mut2)}
@@ -1176,16 +1171,6 @@ function render(){
   $('#app').innerHTML = top + (UI.tab !== 'io' ? renderNews() : '') + body;
   if (UI.fq) filtraVisti();
   syncDot();
-  // 2.80: la riga delle sezioni delle serie resta dov'era e mostra sempre la sezione scelta
-  const sg = $('#serSeg');
-  if (sg && sg.classList.contains('scr')){
-    const fine = () => sg.classList.toggle('fine', sg.scrollLeft + sg.clientWidth >= sg.scrollWidth - 2);
-    sg.scrollLeft = UI.segL || 0;
-    const on = sg.querySelector('.on');
-    if (on && (on.offsetLeft - sg.offsetLeft < sg.scrollLeft || on.offsetLeft - sg.offsetLeft + on.offsetWidth > sg.scrollLeft + sg.clientWidth))
-      sg.scrollLeft = on.offsetLeft - sg.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2;
-    sg.onscroll = () => { UI.segL = sg.scrollLeft; fine(); }; fine();
-  }
   requestAnimationFrame(() => document.querySelectorAll('.tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); }));
 }
 
@@ -1234,7 +1219,7 @@ function renderSerie(){
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
   if (!SEZ.find(z => z[0] === UI.serSeg)) UI.serSeg = SEZ[0][0];
-  h += `<div class="seg${SEZ.length > 3 ? ' scr' : ''}" id="serSeg">${SEZ.map(([k, t, l]) => `<button class="${UI.serSeg === k ? 'on' : ''}" data-act="serSeg" data-s="${k}">${t}<span>${l.length}</span></button>`).join('')}</div>`;
+  h += `<div class="seg${SEZ.length > 3 ? ' two' : ''}">${SEZ.map(([k, t, l]) => `<button class="${UI.serSeg === k ? 'on' : ''}" data-act="serSeg" data-s="${k}">${t}<span>${l.length}</span></button>`).join('')}</div>`;
   const lista = SEZ.find(z => z[0] === UI.serSeg)[2];
   const grid = (list, badge) => `<div class="grid">${list.map(x => `
     <button class="pc-it fadein" data-act="openShow" data-id="${x.sh.id}">${poster(showImg(x.sh), showName(x.sh), 'pst', (badge(x) || '') + (x.pct && x.pct < 100 ? `<div class="pb"><i style="width:${x.pct}%"></i></div>` : ''))}
