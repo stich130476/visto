@@ -75,7 +75,7 @@
 <style>
 :root{
   --bg:#0a0910;--bg2:#14111d;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);
-  --line:rgba(255,255,255,.09);--txt:#f5f2fb;--mut:#a7a2b8;--mut2:#6f6a80;
+  --line:rgba(255,255,255,.09);--txt:#f5f2fb;--mut:#a7a2b8;--mut2:#8a8499;
   --a1:#ff5e62;--a2:#ffb648;--grad:linear-gradient(135deg,#ff5e62 0%,#ff9a4d 55%,#ffc857 100%);
   --violet:#7d6bff;--teal:#22b8aa;--ok:#3ddc97;
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);
@@ -283,6 +283,29 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .seg button span{font-size:12px;color:var(--mut2);margin-left:4px}
 .seg.two{flex-wrap:wrap;gap:4px}
 .seg.two button{flex:1 1 30%;padding:9px 6px;white-space:nowrap}
+/* 2.80: le sezioni delle serie su una riga sola, che scorre se non ci stanno (prima due righe) */
+.seg.scr{overflow-x:auto;scrollbar-width:none;gap:2px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.seg.scr.fine{-webkit-mask-image:none;mask-image:none}
+.seg.scr::-webkit-scrollbar{display:none}
+.seg.scr button{flex:1 0 auto;padding:9px 13px;white-space:nowrap}
+/* 2.80: pallino della sincronizzazione accanto al nome */
+.sdot{width:22px;height:22px;display:none;place-items:center;margin-left:-4px}
+.sdot i{width:8px;height:8px;border-radius:50%;background:var(--mut2)}
+.sdot.inv,.sdot.ko,.sdot.off{display:grid}
+.sdot.inv i{background:var(--a2);animation:sdot 1.2s ease-in-out infinite}
+.sdot.ko i{background:var(--a1);box-shadow:0 0 0 3px rgba(255,94,98,.25)}
+@keyframes sdot{50%{opacity:.3}}
+/* 2.80: Dove eravamo rimasti */
+.riass .rtop{display:flex;align-items:center;gap:10px}
+.riass .rtop div{flex:1;min-width:0}
+.riass .rtop small{display:block;font-size:13px;color:var(--mut)}
+.riass .rtop b{font-size:15px}
+.riass .plot{margin-top:10px}
+.riass .rsrc{font-size:11px;color:var(--mut2);margin-top:6px}
+/* 2.80: la spunta dell'episodio si "timbra" */
+.ck.on.timbro{animation:timbro .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes timbro{0%{transform:scale(.6)}55%{transform:scale(1.18)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.ck.on.timbro,.sdot.inv i{animation:none}}
 
 /* DIARY */
 .month{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mut2);margin:22px 0 10px}
@@ -524,7 +547,7 @@ ol.steps li{margin-bottom:6px}
 
 
 /* ---------- MODALITÀ GIORNO ---------- */
-html[data-theme=light]{--bg:#f5efe6;--bg2:#fffcf7;--card:#fffcf7;--card2:#efe7da;--line:rgba(70,45,30,.11);--txt:#21171f;--mut:#6b6070;--mut2:#9b8f99;--a2:#c4600f;--ok:#1f9d63;color-scheme:light}
+html[data-theme=light]{--bg:#f5efe6;--bg2:#fffcf7;--card:#fffcf7;--card2:#efe7da;--line:rgba(70,45,30,.11);--txt:#21171f;--mut:#6b6070;--mut2:#766974;--a2:#c4600f;--ok:#1f9d63;color-scheme:light}
 html[data-theme=light] body::before{background:radial-gradient(70% 32% at 50% -6%,rgba(255,196,120,.38),transparent 70%),radial-gradient(45% 30% at 0% 18%,rgba(125,107,255,.10),transparent 70%),radial-gradient(45% 30% at 100% 30%,rgba(255,94,98,.10),transparent 70%)}
 html[data-theme=light] .app::before{content:"";display:block;height:6px;margin:0 -18px 6px;opacity:.16;background:repeating-linear-gradient(90deg,#21171f 0 10px,transparent 10px 22px)}
 html[data-theme=light] :is(.cwc,.box,.tile,.dia,.empty,.news-ok,.res,.tonight){box-shadow:0 8px 24px rgba(70,40,20,.07)}
@@ -847,7 +870,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.79';
+const VERSIONE = '2.80';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1146,12 +1169,23 @@ const stars = n => n ? `<span class="stars">${'★'.repeat(n)}<span class="off">
 
 function render(){
   document.querySelectorAll('#tabbar [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
-  const top = `<div class="top"><div class="brand">${I.logo}Visto!</div><div class="sp"></div>
+  const top = `<div class="top"><div class="brand">${I.logo}Visto!</div><button id="sdot" class="sdot" data-act="syncInfo" aria-label="Stato della sincronizzazione"><i></i></button><div class="sp"></div>
     <button class="rb ${UI.busy ? 'spin' : ''}" data-act="checkNews" aria-label="Controlla novità">${I.refresh}</button>
     <button class="rb" data-act="search" aria-label="Cerca">${I.search}</button></div>`;
   const body = UI.tab === 'serie' ? renderSerie() : UI.tab === 'film' ? renderFilm() : renderIo();
   $('#app').innerHTML = top + (UI.tab !== 'io' ? renderNews() : '') + body;
   if (UI.fq) filtraVisti();
+  syncDot();
+  // 2.80: la riga delle sezioni delle serie resta dov'era e mostra sempre la sezione scelta
+  const sg = $('#serSeg');
+  if (sg && sg.classList.contains('scr')){
+    const fine = () => sg.classList.toggle('fine', sg.scrollLeft + sg.clientWidth >= sg.scrollWidth - 2);
+    sg.scrollLeft = UI.segL || 0;
+    const on = sg.querySelector('.on');
+    if (on && (on.offsetLeft - sg.offsetLeft < sg.scrollLeft || on.offsetLeft - sg.offsetLeft + on.offsetWidth > sg.scrollLeft + sg.clientWidth))
+      sg.scrollLeft = on.offsetLeft - sg.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2;
+    sg.onscroll = () => { UI.segL = sg.scrollLeft; fine(); }; fine();
+  }
   requestAnimationFrame(() => document.querySelectorAll('.tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); }));
 }
 
@@ -1200,7 +1234,7 @@ function renderSerie(){
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
   if (!SEZ.find(z => z[0] === UI.serSeg)) UI.serSeg = SEZ[0][0];
-  h += `<div class="seg${SEZ.length > 3 ? ' two' : ''}">${SEZ.map(([k, t, l]) => `<button class="${UI.serSeg === k ? 'on' : ''}" data-act="serSeg" data-s="${k}">${t}<span>${l.length}</span></button>`).join('')}</div>`;
+  h += `<div class="seg${SEZ.length > 3 ? ' scr' : ''}" id="serSeg">${SEZ.map(([k, t, l]) => `<button class="${UI.serSeg === k ? 'on' : ''}" data-act="serSeg" data-s="${k}">${t}<span>${l.length}</span></button>`).join('')}</div>`;
   const lista = SEZ.find(z => z[0] === UI.serSeg)[2];
   const grid = (list, badge) => `<div class="grid">${list.map(x => `
     <button class="pc-it fadein" data-act="openShow" data-id="${x.sh.id}">${poster(showImg(x.sh), showName(x.sh), 'pst', (badge(x) || '') + (x.pct && x.pct < 100 ? `<div class="pb"><i style="width:${x.pct}%"></i></div>` : ''))}
@@ -1518,6 +1552,7 @@ function showSheet(id, keep){
         ${sh.stopped ? `<button class="btn ghost" data-act="stopShow" data-id="${id}">↩︎ Riprendila</button>` : ''}
         ${sh.dropped ? `<button class="btn ghost" data-act="drop" data-id="${id}">↩︎ Dai un'altra possibilità</button>` : ''}
         <button class="btn ghost" data-act="more" data-k="s" data-id="${id}">Altre azioni</button></div></div>
+    ${riassSlot(sh, x)}
     ${visto(sh) ? vsRiga('s', id, sh) : ''}
     ${dove(sh.prov, [], 'Dove vederla')}
     <div class="box"><h4>Episodi</h4>
@@ -1550,6 +1585,53 @@ function showSheet(id, keep){
   if (on && sc.scrollWidth > sc.clientWidth){ const prima = UI.schL?.[id]; if (prima != null) sc.scrollLeft = prima;
     const dx = on.offsetLeft - sc.offsetLeft - (sc.clientWidth - on.offsetWidth) / 2; sc.scrollTo({left:dx, behavior:prima != null ? 'smooth' : 'auto'}); }
   if (sc) sc.onscroll = () => { (UI.schL = UI.schL || {})[id] = sc.scrollLeft; };
+}
+
+/* ---------- 2.80: DOVE ERAVAMO RIMASTI ----------
+   Nella scheda di una serie in corso: l'ultimo episodio visto e, a richiesta, la sua trama (mai quella degli episodi non visti).
+   Se è passato più di due settimane si apre da solo. Le trame si tengono sul telefono (visto-riass, al massimo 80). */
+const RIASS = 'visto-riass';
+function ultimoVisto(sh, x){
+  if (!x.next || sh.dropped || !Object.keys(sh.watched).length) return null;
+  const ord = [...sh.eps].sort((a, b) => a.s - b.s || a.n - b.n), i = ord.findIndex(e => e.i === x.next.i);
+  let e = i > 0 ? ord[i - 1] : null;
+  if (!e || !sh.watched[e.i]) e = ord.filter(z => sh.watched[z.i]).sort((a, b) => (sh.watched[b.i] || 0) - (sh.watched[a.i] || 0))[0];
+  return e || null;
+}
+function riassSlot(sh, x){
+  const e = ultimoVisto(sh, x); if (!e) return '';
+  const w = sh.watched[e.i], ts = w > 1e11 ? w : (sh.lastW || 0);
+  const gg = ts ? Math.floor((Date.now() - ts) / 864e5) : null;
+  const aperto = UI.riassOn?.[sh.id] ?? (gg != null && gg >= 14);
+  const quando = gg == null ? '' : gg < 1 ? 'oggi' : gg === 1 ? 'ieri' : gg < 14 ? gg + ' giorni fa' : gg < 60 ? Math.round(gg / 7) + ' settimane fa' : gg < 730 ? Math.round(gg / 30.4) + ' mesi fa' : 'più di un anno fa';
+  const k = sh.id + '-' + e.s + '-' + e.n, c = (load(RIASS) || {})[k];
+  if (aperto && !c) setTimeout(() => caricaRiass(sh, e, k), 0);
+  const corpo = !aperto ? '' : !c ? `<p class="cap2" style="margin-top:8px">${UI.riassKo?.[k] ? 'Riassunto non raggiungibile adesso: riprova più tardi' : 'Cerco il riassunto…'}</p>`
+    : c.t ? `<p class="plot clamp" data-act="moreText" role="button">${esc(c.t)}</p>${c.f ? `<div class="rsrc">${esc(c.f)}</div>` : ''}`
+    : '<p class="cap2" style="margin-top:8px">Per questo episodio non esiste ancora un riassunto</p>';
+  return `<div class="box riass" id="riass"><div class="rtop" data-act="riass" data-id="${sh.id}" role="button"><div><small>${gg != null && gg >= 14 ? '📼 Dove eravamo rimasti' : 'Ultimo episodio visto'}${quando ? ' · ' + quando : ''}</small><b>${epCode(e)} · ${esc(epT(sh, e))}</b></div><span class="lnk">${aperto ? 'Chiudi' : 'Riassunto ›'}</span></div>${corpo}</div>`;
+}
+function rifaiRiass(id){
+  const el = $('#riass'), sh = D.series[id];
+  if (el && sh && UI.open?.type === 'show' && UI.open.id == id) el.outerHTML = riassSlot(sh, showStats(sh));
+}
+async function caricaRiass(sh, e, k){
+  UI.riassIn = UI.riassIn || {}; if (UI.riassIn[k]) return; UI.riassIn[k] = 1;
+  let t = '', f = '', ok = false;
+  try {
+    if (sh.tmdb && C.tmdb){
+      const r = await tmdb(`/tv/${sh.tmdb}/season/${e.s}/episode/${e.n}`); ok = true; t = (r.overview || '').trim();
+      if (!t){ const r2 = await tmdb(`/tv/${sh.tmdb}/season/${e.s}/episode/${e.n}`, {language:'en-US'}); t = (r2.overview || '').trim(); if (t) f = 'Riassunto disponibile solo in inglese'; }
+    }
+  } catch(err){}
+  if (!t) try { const r = await tvm('/episodes/' + e.i); ok = true; t = (r.summary || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); if (t) f = 'Riassunto disponibile solo in inglese'; } catch(err){}
+  UI.riassIn[k] = 0;
+  if (ok){
+    const m = load(RIASS) || {}; m[k] = {t, f, at:Date.now()};
+    const chiavi = Object.keys(m).sort((a, b) => m[b].at - m[a].at); chiavi.slice(80).forEach(z => delete m[z]);
+    try { localStorage.setItem(RIASS, JSON.stringify(m)); } catch(err){}
+  } else (UI.riassKo = UI.riassKo || {})[k] = 1;
+  rifaiRiass(sh.id);
 }
 
 /* ---------- SCHEDA FILM ---------- */
@@ -2533,6 +2615,16 @@ const A = {
   enter(){ $('#intro').classList.add('out'); setTimeout(() => $('#intro').remove(), 900); },
   tab(d){ UI.tab = d.t; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
   filmSeg(d){ UI.filmSeg = d.s; render(); },
+  riass(d){ const el = $('#riass'), aperto = !!el?.querySelector('.cap2,.plot'); (UI.riassOn = UI.riassOn || {})[d.id] = !aperto; rifaiRiass(d.id); },
+  syncInfo(){
+    const s = statoSync(), ora = C.lastSync ? new Date(C.lastSync).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'}) : '';
+    const vaiImpost = () => { if ($('#sheet').classList.contains('open')) closeSheet(); UI.tab = 'io'; render(); setTimeout(() => [...document.querySelectorAll('h2.sec')].find(h => /Impostazioni/.test(h.textContent))?.scrollIntoView({behavior:'smooth'}), 60); };
+    if (s === 'off') toast('Sei senza rete: le modifiche restano qui e partono da sole appena torna la connessione', null, null, 6000);
+    else if (s === 'ko' && chiaveRifiutata()) toast('La chiave GitHub di questo dispositivo non è più valida. Creane una nuova su GitHub e incollala in Impostazioni: i dati sul telefono non si perdono', 'Impostazioni', vaiImpost, 12000);
+    else if (s === 'ko') toast(`Sincronizzazione non riuscita (${esc(C.syncErr)}). Le modifiche restano qui`, 'Riprova', () => pull().then(syncDot), 8000);
+    else if (s === 'inv') toast('Sto salvando su GitHub…', null, null, 2500);
+    else toast(`✓ Tutto salvato su GitHub${ora ? ' · ' + ora : ''}`, null, null, 3000);
+  },
   serSeg(d){ UI.serSeg = d.s; render(); },
   antoOpen(d){ antoModal(d.n); },
   album(){ $('#modal').classList.remove('open'); UI.back = null; albumSheet(); },
@@ -2620,7 +2712,7 @@ const A = {
   },
   ep(d, el){
     const sh = D.series[d.id], on = !sh.watched[d.e]; markEp(sh, d.e, on); save();
-    el.classList.toggle('on', on); if (on) burst(el);
+    el.classList.toggle('on', on); if (on){ burst(el); el.classList.add('timbro'); }
     if (on){
       const t = oggi(), ep = sh.eps.find(e => e.i == d.e);
       const prev = sh.eps.filter(e => (e.s < ep.s || (e.s === ep.s && e.n < ep.n)) && e.d && e.d <= t && !sh.watched[e.i]);
@@ -3164,7 +3256,25 @@ async function pull(pushIfOlder, daInvio){
     C.syncErr = ''; C.lastSync = Date.now(); saveCfg();
   } catch(e){ C.syncErr = e.message; saveCfg(); }
 }
-function pushLater(){ if (!C.ghToken) return; clearTimeout(UI.pt); UI.pt = setTimeout(push, 1500); }
+function pushLater(){ if (!C.ghToken) return; clearTimeout(UI.pt); UI.ptOn = true; UI.pt = setTimeout(() => { UI.ptOn = false; push(); }, 1500); syncDot(); }
+// 2.80: stato della sincronizzazione, sempre visibile con un pallino accanto al nome (niente pallino = tutto salvato)
+function statoSync(){
+  if (!C.ghToken || !C.ghUser) return '';
+  if (!navigator.onLine) return 'off';
+  if (C.syncErr) return 'ko';
+  if (UI.catena || UI.ptOn) return 'inv';
+  return 'ok';
+}
+const chiaveRifiutata = () => /token non valido/.test(C.syncErr || '');
+function syncDot(){
+  const s = statoSync(), el = $('#sdot');
+  if (el && el.dataset.s !== s){ el.dataset.s = s; el.className = 'sdot ' + s; }
+  if (s === 'ko' && chiaveRifiutata() && !UI.avvisoChiave){ UI.avvisoChiave = true; // una volta per apertura
+    toast('⚠️ Questo dispositivo <b>non si sincronizza</b>: GitHub non accetta più la chiave', 'Cosa fare', A.syncInfo, 9000); }
+}
+setInterval(syncDot, 1500);
+addEventListener('online', () => { syncDot(); pull(); });
+addEventListener('offline', syncDot);
 // 2.73: un invio alla volta. Se arriva una modifica mentre un invio è in viaggio, si invia subito dopo:
 // due spunte ravvicinate con la rete lenta non si scontrano più (prima la seconda poteva finire nella copia di riserva).
 function push(){
