@@ -345,6 +345,33 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .st-cred p{font:500 19px/1.65 var(--serif);color:#e9e3f2}
 .st-fine{font:italic 700 46px/1 var(--serif);color:#fff3d6;margin-top:60px}
 @media (prefers-reduced-motion: reduce){.st-grain{animation:none}.st-slide.on .st-in{animation-duration:.01s;animation-delay:0s}.st-slide.on .st-mb i,.st-slide.on .st-gen i{animation-duration:.01s;animation-delay:0s}}
+/* 2.84: confronto, albo dei record, invito, condivisione */
+.st-cmp{width:100%;max-width:330px;margin-top:26px;display:grid;gap:12px}
+.st-cmp>div{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:14px;padding:12px 16px;border:1px solid rgba(243,226,189,.18);border-radius:12px;background:rgba(243,226,189,.04);text-align:left}
+.st-cmp span{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#a79fb7}
+.st-cmp b{font:800 26px var(--serif);color:#fff3d6}.st-cmp em{font-style:normal;font-weight:700;font-size:15px;min-width:54px;text-align:right}
+.st-cmp .su{color:#e9c879}.st-cmp .giu{color:#8c859c}
+.st-share{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:14px 22px;border-radius:30px;background:linear-gradient(180deg,#f6e3b4,#c99a4b);color:#1a1208;font:700 16px -apple-system,system-ui,sans-serif;pointer-events:auto}
+.yacts{display:flex;gap:10px;margin:0 0 14px}.yacts .ystory{margin:0;flex:1}
+.yrec{flex:none;width:58px;border-radius:16px;border:1px solid rgba(217,178,106,.45);background:linear-gradient(180deg,#1a1520,#0d0b12);font-size:24px}
+.recsh{position:relative;margin:-1px;min-height:100%;background:#07060b;color:#f5f2fb;padding:0 18px 40px;overflow:hidden;border-radius:inherit}
+.recsh .st-beam{position:absolute}
+.rec-head{position:relative;text-align:center;padding:46px 10px 18px}
+.rec-head h2{font:800 40px/1.05 var(--serif);letter-spacing:-1px;background:linear-gradient(180deg,#fff8e6 20%,#d4a85a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rec-head p{color:#b9b2c8;font-size:14px;margin-top:8px}
+.rec-list{position:relative;display:grid;gap:10px}
+.rec{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid rgba(243,226,189,.16);border-radius:14px;background:linear-gradient(180deg,rgba(243,226,189,.06),rgba(243,226,189,.02))}
+.rec-img{width:46px;flex:none;border-radius:6px;overflow:hidden}.rec-img .pst{border-radius:6px}
+.rec-n{width:46px;flex:none;text-align:center;font:800 22px var(--serif);color:#cdb37f}
+.rec-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.rec-t small{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#cdb37f}
+.rec-t b{font:800 28px/1.1 var(--serif);color:#fff3d6}.rec-t b em{font:500 14px -apple-system,system-ui,sans-serif;color:#b9b2c8;margin-left:7px;font-style:normal}
+.rec-t span{font-size:14px;color:#d9d2e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-t .rec-pr{font:700 15px var(--serif);color:#fff3d6;margin:0}
+.rec-note{position:relative;text-align:center;font-size:12px;color:#8c859c;margin-top:22px}
+.invito{text-align:center;padding:6px 2px 0}.invito .st-k{margin-bottom:4px}
+.inv-y{font:800 76px/1 var(--serif);letter-spacing:-2px;background:linear-gradient(180deg,#fff8e6 20%,#d4a85a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.invito h3{font:700 24px var(--serif);margin-top:6px}.invito p{color:var(--mut);margin:10px 0 4px;line-height:1.45}
 /* 2.80: pallino della sincronizzazione accanto al nome */
 .sdot{width:22px;height:22px;display:none;place-items:center;margin-left:-4px}
 .sdot i{width:8px;height:8px;border-radius:50%;background:var(--mut2)}
@@ -927,7 +954,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.83';
+const VERSIONE = '2.84';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1832,7 +1859,7 @@ function yearSheet(yy){
   const empty = !eps && !films.length;
   openSheet(`<div class="yhero">${anni.length > 1 ? `<div class="ynav">${anni.map(a => `<button class="${a === y ? 'on' : ''}" data-act="yearGo" data-y="${a}">${a}</button>`).join('')}</div>` : ''}<div class="yy">${y}</div><p>${empty ? 'Il tuo anno comincia qui: spunta episodi e film e questa pagina si riempie.' : `Un anno di storie: <b>${ore(min)}</b> davanti allo schermo`}</p></div>
   <div class="pad">${empty ? '' : `
-    <button class="ystory fadein" data-act="story" data-y="${y}"><span>▶</span>Guarda il tuo ${y}, come al cinema</button>
+    <div class="yacts fadein"><button class="ystory" data-act="story" data-y="${y}"><span>▶</span>Guarda il tuo ${y}, come al cinema</button><button class="yrec" data-act="record" aria-label="Albo dei record">🏆</button></div>
     <div class="tiles"><div class="tile" style="--c:#ff5e62"><b>${eps}</b><span>episodi</span></div><div class="tile" style="--c:#7d6bff"><b>${films.length}</b><span>film</span></div>
       <div class="tile" style="--c:#22b8aa"><b>${finite}</b><span>serie completate o in pari</span></div><div class="tile" style="--c:#ffb648"><b>${ore(min)}</b><span>in totale</span></div></div>
     ${best ? `<div class="box"><h4>Il film dell'anno</h4><p class="cap2" style="white-space:normal;margin:-4px 0 10px">il voto più alto che hai dato tra i film visti nel ${y}</p><div class="feat" data-act="openMovie" data-id="${best.id}" role="button">${poster(movImg(best), best.title, 'pimg')}<div><b>${esc(best.title)}</b>${stars(best.rating)}${best.comment ? `<p class="plot" style="font-style:italic;margin-top:6px;font-size:14px">“${esc(best.comment)}”</p>` : ''}</div></div></div>` : ''}
@@ -1868,6 +1895,115 @@ function annoDati(y){
   const serieOrd = Object.entries(perShow).map(([id, v]) => [D.series[id], v]).filter(([sh]) => sh).sort((a, b) => b[1].m - a[1].m);
   return {y, eps, films, min, minM, mi, bestF, topS:sRank[0] || null, gL:gL.slice(0, 3).map(([g, v]) => [g, Math.round(v / gT * 100)]), serieOrd};
 }
+/* ---------- 2.84: ARCHIVIO DEGLI ANNI, CONFRONTO, ALBO DEI RECORD, INVITO DI NATALE, CONDIVISIONE ----------
+   D.anni[anno] = "pellicola d'archivio": i numeri dell'anno salvati il primo giorno dell'anno dopo (restano anche se poi si tolgono titoli).
+   Per gli anni non archiviati si calcola dal vivo. */
+function fotoAnno(y){
+  const a = annoDati(String(y)); if (!a.eps && !a.films.length) return null;
+  const s = a.topS?.[0], f = a.bestF;
+  return {ore:Math.round(a.min / 60), min:a.min, ep:a.eps, film:a.films.length, mese:[a.mi, a.minM[a.mi]], gen:a.gL,
+    serie:s ? {id:s.id, t:showName(s), p:s.myPoster || s.poster || '', r:s.myRating || 0, n:a.topS[1].n} : null,
+    filmP:f ? {id:f.id, t:f.title, p:f.myPoster || f.poster || '', r:f.rating || 0} : null, at:Date.now()};
+}
+const datiAnno = y => D.anni?.[y] || fotoAnno(y);
+function archiviaAnni(){ // dopo la lettura da GitHub: l'anno appena finito si salva una volta sola
+  const y = String(new Date().getFullYear() - 1);
+  if (D.anni?.[y]) return;
+  const f = fotoAnno(y); if (!f) return;
+  D.anni = D.anni || {}; D.anni[y] = f; save();
+}
+const MESI_L = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+// Spunte "vere" di una serie: si scartano quelle a meno di 10 minuti dalla precedente (stagioni segnate tutte insieme),
+// così maratone e serie divorate non si gonfiano.
+const spunteVere = sh => Object.values(sh.watched).filter(v => v > 1e11).sort((a, b) => a - b).filter((t, i, l) => !i || t - l[i - 1] >= 6e5);
+function recordDati(){
+  const anni = {}, mesi = {}, giorni = {}, R = [];
+  const add = (o, k, v) => { o[k] = o[k] || {n:0, m:0, f:0, t:{}}; o[k].n += v.n || 0; o[k].m += v.m || 0; o[k].f += v.f || 0; if (v.t) o[k].t[v.t] = (o[k].t[v.t] || 0) + 1; };
+  Object.values(D.series).forEach(sh => { const byId = Object.fromEntries(sh.eps.map(e => [e.i, e]));
+    Object.entries(sh.watched).forEach(([id, ts]) => { if (!(ts > 1e11)) return; const d = new Date(ts), r = byId[id]?.r || sh.runtime || 45;
+      add(anni, d.getFullYear(), {n:1, m:r}); add(mesi, d.getFullYear() + '-' + d.getMonth(), {m:r}); });
+    spunteVere(sh).forEach(ts => add(giorni, ymd(new Date(ts)), {n:1, t:showName(sh)})); });
+  Object.values(D.movies).forEach(m => { if (m.state !== 'seen' || !m.seenAt) return; const r = m.runtime || 110, y = +m.seenAt.slice(0, 4);
+    add(anni, y, {f:1, m:r}); add(mesi, y + '-' + (+m.seenAt.slice(5, 7) - 1), {m:r}); add(giorni, m.seenAt.slice(0, 10), {f:1, m:r}); });
+  Object.entries(D.anni || {}).forEach(([y, a]) => { const v = anni[y] || {n:0, m:0, f:0}; anni[y] = {n:Math.max(v.n, a.ep), f:Math.max(v.f, a.film), m:Math.max(v.m, a.min)}; });
+  const top = (o, k) => Object.entries(o).sort((a, b) => b[1][k] - a[1][k])[0];
+  const yE = top(anni, 'n'), yF = top(anni, 'f'), yM = top(anni, 'm'), mM = top(mesi, 'm'), gE = top(giorni, 'n');
+  if (yE?.[1].n) R.push({k:'Più episodi in un anno', v:yE[1].n.toLocaleString('it-IT'), u:'episodi', s:'nel ' + yE[0]});
+  if (yF?.[1].f) R.push({k:'Più film in un anno', v:yF[1].f, u:'film', s:'nel ' + yF[0]});
+  if (yM?.[1].m) R.push({k:'L\'anno più lungo in sala', v:Math.round(yM[1].m / 60).toLocaleString('it-IT'), u:'ore', s:'nel ' + yM[0]});
+  if (mM?.[1].m){ const [y, mo] = mM[0].split('-'); R.push({k:'Il mese da record', v:Math.round(mM[1].m / 60), u:'ore', s:`${MESI_L[mo]} ${y}`}); }
+  if (gE?.[1].n > 1){ const t = Object.entries(gE[1].t).sort((a, b) => b[1] - a[1])[0]?.[0];
+    R.push({k:'La maratona più lunga', v:gE[1].n, u:'episodi in un giorno', s:new Date(gE[0] + 'T12:00').toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric'}) + (t ? ' · ' + t : '')}); }
+  const sV = Object.values(D.series).map(sh => [sh, Object.keys(sh.watched).length]).sort((a, b) => b[1] - a[1])[0];
+  if (sV?.[1]) R.push({k:'La serie più vista di sempre', v:sV[1], u:'episodi', s:showName(sV[0]), img:showImg(sV[0])});
+  const veloce = Object.values(D.series).map(sh => { const x = showStats(sh); if (x.st !== 'finite' && x.st !== 'attesa') return null;
+      const t = spunteVere(sh), tutte = Object.keys(sh.watched).length; if (t.length < 8 || t.length < tutte * .8) return null;
+      return [sh, tutte, Math.max(1, Math.ceil((Math.max(...t) - Math.min(...t)) / 864e5))]; }).filter(Boolean)
+    .sort((a, b) => a[2] / a[1] - b[2] / b[1])[0];
+  if (veloce) R.push({k:'La serie divorata', v:veloce[2], u:veloce[2] === 1 ? 'giorno' : 'giorni', s:`${showName(veloce[0])} · ${veloce[1]} episodi`, img:showImg(veloce[0])});
+  const lungo = Object.values(D.movies).filter(m => m.state === 'seen' && m.runtime).sort((a, b) => b.runtime - a.runtime)[0];
+  if (lungo) R.push({k:'Il film più lungo', v:`${Math.floor(lungo.runtime / 60)} h ${String(lungo.runtime % 60).padStart(2, '0')}`, u:'', s:lungo.title, img:movImg(lungo)});
+  const premi = Object.keys(D.anni || {}).sort().reverse().map(y => [y, D.anni[y]]);
+  return {R, premi, anni:Object.keys(anni).sort()};
+}
+function recordSheet(){
+  UI.open = {type:'record'};
+  const {R, premi} = recordDati();
+  openSheet(`<div class="recsh"><div class="st-beam"></div><div class="rec-head"><div class="st-k">Visto! · dal primo ciak</div><h2>Albo dei record</h2><p>I tuoi primati di sempre, aggiornati a ogni visione</p></div>
+    ${R.length ? `<div class="rec-list">${R.map((r, i) => `<div class="rec fadein" style="animation-delay:${i * 60}ms">${r.img ? `<div class="rec-img">${poster(r.img, r.s)}</div>` : '<div class="rec-n">' + (i + 1) + '</div>'}
+      <div class="rec-t"><small>${esc(r.k)}</small><b>${esc(String(r.v))}<em>${esc(r.u)}</em></b><span>${esc(r.s)}</span></div></div>`).join('')}</div>`
+      : '<p class="hint" style="color:#b9b2c8">I record arrivano con le prime visioni datate.</p>'}
+    ${premi.length ? `<div class="rec-head" style="padding-top:26px"><div class="st-k">Bacheca dei Premi Visto!</div></div><div class="rec-list">${premi.map(([y, a]) => `<div class="rec"><div class="rec-n">${y}</div>
+      <div class="rec-t"><small>${a.ore} ore · ${a.ep} episodi · ${a.film} film</small>${a.serie ? `<span>Miglior serie: <b class="rec-pr">${esc(a.serie.t)}</b></span>` : ''}${a.filmP ? `<span>Miglior film: <b class="rec-pr">${esc(a.filmP.t)}</b></span>` : ''}</div></div>`).join('')}</div>` : ''}
+    <p class="rec-note">Contano solo le visioni con una data: quelle segnate "tempo fa" restano fuori.</p></div>`);
+}
+function invitoAnno(){ // dal 20 dicembre al 10 gennaio, una volta per dispositivo
+  const d = new Date(), y = d.getMonth() === 11 && d.getDate() >= 20 ? d.getFullYear() : d.getMonth() === 0 && d.getDate() <= 10 ? d.getFullYear() - 1 : null;
+  if (!y || C.invitoAnno === y || $('#modal').classList.contains('open') || $('#sheet').classList.contains('open') || $('#intro')) return;
+  const a = datiAnno(String(y)); if (!a) return;
+  C.invitoAnno = y; saveCfg();
+  $('#mcard').innerHTML = `<div class="invito"><div class="st-k">Visto! presenta</div><div class="inv-y">${y}</div><h3>Il tuo anno è in sala</h3>
+    <p>${a.ore} ore, ${plur(a.ep, 'episodio', 'episodi')} e ${plur(a.film, 'film', 'film')}: i premi e i titoli di coda ti aspettano.</p>
+    <div class="mrow"><button class="btn ghost" data-act="closeModal">Più tardi</button><button class="btn" data-act="invitoVai" data-y="${y}">Entra in sala</button></div></div>`;
+  $('#modal').classList.add('open');
+}
+async function condividiAnno(y){
+  const a = datiAnno(String(y)); if (!a) return;
+  toast('Preparo la locandina del tuo anno…', null, null, 2500);
+  const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const SERIF = '"New York", ui-serif, Georgia, serif', SANS = '-apple-system, system-ui, sans-serif';
+  g.fillStyle = '#07060b'; g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(W / 2, -80, 40, W / 2, -80, 1150); rg.addColorStop(0, 'rgba(246,227,180,.26)'); rg.addColorStop(.5, 'rgba(246,227,180,.06)'); rg.addColorStop(1, 'rgba(246,227,180,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  const oro = (y0, y1) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, '#fff8e6'); l.addColorStop(1, '#d4a85a'); return l; };
+  const txt = (t, x, yy, f, c, al = 'center', ls) => { g.font = f; g.fillStyle = c; g.textAlign = al; if (ls != null && 'letterSpacing' in g) g.letterSpacing = ls + 'px'; g.fillText(t, x, yy); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
+  txt('VISTO! PRESENTA', W / 2, 190, `600 30px ${SANS}`, '#cdb37f', 'center', 10);
+  txt(String(y), W / 2, 420, `800 250px ${SERIF}`, oro(220, 420));
+  txt('Il mio anno in sala', W / 2, 510, `700 64px ${SERIF}`, '#f5f2fb');
+  [[a.ore, 'ORE'], [a.ep, 'EPISODI'], [a.film, 'FILM']].forEach(([n, l], i) => { const x = 120 + i * 290, yy = 600;
+    g.strokeStyle = 'rgba(243,226,189,.5)'; g.setLineDash([10, 8]); g.lineWidth = 2; g.beginPath(); g.roundRect(x, yy, 260, 170, 18); g.stroke(); g.setLineDash([]);
+    txt(String(n), x + 130, yy + 100, `800 70px ${SERIF}`, '#fff3d6'); txt(l, x + 130, yy + 143, `600 24px ${SANS}`, '#a79fb7', 'center', 6); });
+  if (a.gen?.[0]){ txt('IL MIO GENERE', W / 2, 880, `600 26px ${SANS}`, '#cdb37f', 'center', 9); txt(a.gen[0][0], W / 2, 960, `700 66px ${SERIF}`, '#fff3d6'); }
+  const carica = src => new Promise(ok => { if (!src) return ok(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const premi = [a.serie && ['MIGLIOR SERIE', a.serie.t, a.serie.p ? (a.serie.p.startsWith('http') ? a.serie.p : IMG + 'w500' + a.serie.p) : ''], a.filmP && ['MIGLIOR FILM', a.filmP.t, a.filmP.p ? IMG + 'w500' + a.filmP.p : '']].filter(Boolean);
+  const imgs = await Promise.all(premi.map(p => carica(p[2])));
+  const pw = 330, ph = 495, gap = 90, x0 = W / 2 - (premi.length * pw + (premi.length - 1) * gap) / 2;
+  premi.forEach(([k, t], i) => { const x = x0 + i * (pw + gap), yy = 1060;
+    txt(k, x + pw / 2, yy, `600 24px ${SANS}`, '#cdb37f', 'center', 7);
+    g.save(); g.shadowColor = 'rgba(246,214,140,.25)'; g.shadowBlur = 60; g.fillStyle = '#1a1520'; g.beginPath(); g.roundRect(x, yy + 30, pw, ph, 16); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.roundRect(x, yy + 30, pw, ph, 16); g.clip();
+    if (imgs[i]) g.drawImage(imgs[i], x, yy + 30, pw, ph); else { g.fillStyle = '#2a2234'; g.fillRect(x, yy + 30, pw, ph); }
+    g.restore(); g.strokeStyle = 'rgba(243,226,189,.6)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x, yy + 30, pw, ph, 16); g.stroke();
+    g.font = `700 36px ${SERIF}`; let tt = t; while (g.measureText(tt).width > pw + 70 && tt.length > 4) tt = tt.slice(0, -2); if (tt !== t) tt = tt.trim() + '…';
+    txt(tt, x + pw / 2, yy + 30 + ph + 62, `700 36px ${SERIF}`, '#f5f2fb'); });
+  txt('Visto!', W / 2, 1830, `800 44px ${SERIF}`, oro(1790, 1830));
+  const blob = await new Promise(ok => { try { cv.toBlob(ok, 'image/jpeg', .92); } catch(e){ ok(null); } });
+  if (!blob) return toast('Non riesco a preparare l\'immagine: riprova tra poco');
+  const file = new File([blob], `Il mio ${y} in Visto.jpg`, {type:'image/jpeg'});
+  if (navigator.canShare?.({files:[file]})) try { await navigator.share({files:[file], title:`Il mio ${y} in Visto!`}); return; } catch(e){ if (e.name === 'AbortError') return; }
+  const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = file.name; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 2000);
+}
+
 function yearStory(y){
   const a = annoDati(String(y)); if (!a.eps && !a.films.length) return;
   const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -1893,11 +2029,18 @@ function yearStory(y){
   if (a.topS){ const [sh, v] = a.topS;
     S.push({d:7000, h:premio('Miglior serie', showImg(sh, 'w500'), showName(sh), sh.myRating ? `${v.n} episodi visti nel ${a.y}` : `la più vista dell'anno: ${v.n} episodi`, sh.myRating)}); }
   if (a.bestF) S.push({d:7000, h:premio('Miglior film', movImg(a.bestF, 'w500'), a.bestF.title, 'il voto più alto tra i film dell\'anno', a.bestF.rating)});
+  const pr = datiAnno(String(+a.y - 1));
+  if (pr && (pr.ep || pr.film)){ const ora = {ore:Math.round(a.min / 60), ep:a.eps, film:a.films.length};
+    const riga = (l, n, v) => { const d = n - v; return `<div><span>${l}</span><b>${n.toLocaleString('it-IT')}</b><em class="${d >= 0 ? 'su' : 'giu'}">${d > 0 ? '+' : d < 0 ? '−' : '='}${d ? Math.abs(d).toLocaleString('it-IT') : ''}</em></div>`; };
+    const g0 = pr.gen?.[0]?.[0], g1 = a.gL[0]?.[0];
+    S.push({d:6500, h:`<div class="st-k st-in" style="--i:0">Rispetto al ${+a.y - 1}</div><div class="st-t st-in" style="--i:1">${ora.ore >= pr.ore ? 'Più tempo in sala' : 'Un anno più leggero'}</div>
+      <div class="st-cmp st-in" style="--i:2">${riga('Ore', ora.ore, pr.ore)}${riga('Episodi', ora.ep, pr.ep)}${riga('Film', ora.film, pr.film)}</div>
+      ${g0 && g1 ? `<div class="st-p st-in" style="--i:3">${g0 === g1 ? `Il tuo genere resta <i>${esc(g1)}</i>` : `Il tuo genere passa da <i>${esc(g0)}</i> a <i>${esc(g1)}</i>`}</div>` : ''}`}); }
   const cred = [a.serieOrd.length ? `<h5>Le serie</h5>${a.serieOrd.map(([sh]) => `<p>${esc(showName(sh))}</p>`).join('')}` : '',
     a.films.length ? `<h5>I film</h5>${[...a.films].sort((p, q) => (p.seenAt || '').localeCompare(q.seenAt || '')).map(m => `<p>${esc(m.title)}</p>`).join('')}` : ''].join('');
   const nT = a.serieOrd.length + a.films.length;
   S.push({d:Math.min(26000, 9000 + nT * 260), cls:'st-coda', h:`<div class="st-cred" style="--t:${Math.min(26, 9 + nT * .26)}s"><div class="st-k">Titoli di coda</div><div class="st-t" style="margin-bottom:34px">Il mio ${a.y}</div>${cred}
-    <div class="st-fine">Fine</div><div class="st-p">Visto! · ci vediamo nel ${+a.y + 1}</div></div>`});
+    <div class="st-fine">Fine</div><div class="st-p">Visto! · ci vediamo nel ${+a.y + 1}</div><button class="st-share" data-y="${a.y}">↗ Condividi il tuo anno</button></div>`});
   document.getElementById('story')?.remove();
   const el = document.createElement('div'); el.id = 'story';
   el.innerHTML = `<div class="st-beam"></div><div class="st-grain"></div><div class="st-bars">${S.map(() => '<i><b></b></i>').join('')}</div>
@@ -1908,7 +2051,7 @@ function yearStory(y){
   const conta = box => box.querySelectorAll('[data-conta]').forEach(n => { const fin = +n.dataset.conta, ini = performance.now();
     const f = t => { const p = Math.min(1, (t - ini) / 1400); n.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))).toLocaleString('it-IT'); if (p < 1 && el.isConnected) requestAnimationFrame(f); };
     requestAnimationFrame(f); });
-  const avvia = ms => { clearTimeout(timer); t0 = Date.now(); resto = ms; timer = setTimeout(() => vai(i + 1), ms); };
+  const avvia = ms => { clearTimeout(timer); t0 = Date.now(); resto = ms; if (i < S.length - 1) timer = setTimeout(() => vai(i + 1), ms); };
   const vai = n => {
     if (n >= S.length) return chiudi(); if (n < 0) n = 0;
     i = n; sl.forEach((s, k) => s.classList.toggle('on', k === i));
@@ -1919,10 +2062,11 @@ function yearStory(y){
   const tasti = e => { if (e.key === 'Escape') chiudi(); else if (e.key === 'ArrowRight' || e.key === ' ') vai(i + 1); else if (e.key === 'ArrowLeft') vai(i - 1); };
   document.addEventListener('keydown', tasti);
   let giu = 0;
-  el.addEventListener('pointerdown', e => { if (e.target.closest('.st-x')) return; giu = Date.now();
+  el.addEventListener('pointerdown', e => { if (e.target.closest('.st-x,.st-share')) return; giu = Date.now();
     clearTimeout(timer); resto = Math.max(400, resto - (Date.now() - t0)); pausa = true; el.classList.add('pausa'); });
   el.addEventListener('pointerup', e => {
     if (e.target.closest('.st-x')) return chiudi();
+    if (e.target.closest('.st-share')) return condividiAnno(a.y);
     if (!giu) return; const breve = Date.now() - giu < 260; giu = 0; el.classList.remove('pausa');
     if (breve) vai(e.clientX < innerWidth * .3 ? i - 1 : i + 1); else { pausa = false; avvia(resto); }
   });
@@ -2985,6 +3129,8 @@ const A = {
   menuDo(d){ $('#modal').classList.remove('open'); const f = A[d.a]; if (f) setTimeout(() => f({id:d.id, k:d.k}), 120); },
   year(){ yearSheet(); },
   story(d){ yearStory(d.y); },
+  record(){ recordSheet(); },
+  invitoVai(d){ $('#modal').classList.remove('open'); setTimeout(() => yearStory(d.y), 250); },
   yearGo(d){ yearSheet(d.y); $('#sheet').scrollTop = 0; },
   genre(d){ genreSheet(d.g); },
   plat(d){ platSheet(d.p); },
@@ -3950,6 +4096,8 @@ navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo ===
   await pull();
   if (link && !aperto && !apriLink(link)) try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} // il titolo è arrivato con la sincronizzazione (o non c'è più)
   if (C.ghToken && fissaPiatt()) save();
+  if (!C.ghToken || UI.letto) archiviaAnni(); // 2.84: mai su dati non ancora sincronizzati
+  setTimeout(invitoAnno, 2500);
   setTimeout(preparaCopertine, 6000);
   setTimeout(controllaImport, 1500);
   UI.vn = 0;
