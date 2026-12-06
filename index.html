@@ -336,7 +336,7 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .st-ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:14px;background:linear-gradient(160deg,#2a2234,#141019);font:700 18px/1.15 var(--serif);text-align:left}
 .st-name{font:700 24px/1.15 var(--serif);margin-top:18px;max-width:320px}
 .st-stars{margin-top:8px;color:#f0cf86;letter-spacing:3px;font-size:17px}.st-stars span{color:rgba(255,255,255,.18)}
-.st-coda{justify-content:flex-start;padding-top:0;padding-bottom:0}
+.st-coda{justify-content:flex-start;padding-top:0;padding-bottom:0;-webkit-mask-image:linear-gradient(transparent calc(env(safe-area-inset-top) + 40px),#000 calc(env(safe-area-inset-top) + 130px),#000 88%,transparent);mask-image:linear-gradient(transparent calc(env(safe-area-inset-top) + 40px),#000 calc(env(safe-area-inset-top) + 130px),#000 88%,transparent)}
 .st-cred{padding-top:100vh;animation:none}
 .st-slide.on .st-cred{animation:stCred var(--t) linear .3s both}
 #story.pausa .st-cred{animation-play-state:paused}
@@ -354,7 +354,7 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .st-share{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:14px 22px;border-radius:30px;background:linear-gradient(180deg,#f6e3b4,#c99a4b);color:#1a1208;font:700 16px -apple-system,system-ui,sans-serif;pointer-events:auto}
 .yacts{display:flex;gap:10px;margin:0 0 14px}.yacts .ystory{margin:0;flex:1}
 .yrec{flex:none;width:58px;border-radius:16px;border:1px solid rgba(217,178,106,.45);background:linear-gradient(180deg,#1a1520,#0d0b12);font-size:24px}
-.recsh{position:relative;margin:-1px;min-height:100%;background:#07060b;color:#f5f2fb;padding:0 18px 40px;overflow:hidden;border-radius:inherit}
+.recsh{position:relative;margin:-1px;min-height:100vh;background:#07060b;color:#f5f2fb;padding:0 18px 40px;overflow:hidden;border-radius:inherit}
 .recsh .st-beam{position:absolute}
 .rec-head{position:relative;text-align:center;padding:46px 10px 18px}
 .rec-head h2{font:800 40px/1.05 var(--serif);letter-spacing:-1px;background:linear-gradient(180deg,#fff8e6 20%,#d4a85a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -369,7 +369,8 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .rec-t span{font-size:14px;color:#d9d2e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-t .rec-pr{font:700 15px var(--serif);color:#fff3d6;margin:0}
 .rec-note{position:relative;text-align:center;font-size:12px;color:#8c859c;margin-top:22px}
-.invito{text-align:center;padding:6px 2px 0}.invito .st-k{margin-bottom:4px}
+.invito{text-align:center;margin:-22px -20px calc(-24px - var(--sb));padding:28px 20px calc(24px + var(--sb));border-radius:26px 26px 0 0;background:radial-gradient(ellipse 80% 70% at 50% -10%,rgba(246,227,180,.2),transparent 70%),#0d0b12;color:#f5f2fb}
+.invito p{color:#b9b2c8!important}.invito .btn.ghost{background:rgba(255,255,255,.08);color:#f5f2fb;border-color:rgba(255,255,255,.12)}.invito .st-k{margin-bottom:4px}
 .inv-y{font:800 76px/1 var(--serif);letter-spacing:-2px;background:linear-gradient(180deg,#fff8e6 20%,#d4a85a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .invito h3{font:700 24px var(--serif);margin-top:6px}.invito p{color:var(--mut);margin:10px 0 4px;line-height:1.45}
 /* 2.80: pallino della sincronizzazione accanto al nome */
