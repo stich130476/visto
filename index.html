@@ -996,6 +996,16 @@ html[data-theme=light] .ncard{background:linear-gradient(var(--bg2),var(--bg2)) 
 .bsum,.og-us,.cwc,.og-c{border-radius:20px}
 .cart{border-radius:22px}
 html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,.12)}
+/* 2.89: maratona guidata, premi e luoghi */
+.mara{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:13px 16px;border-radius:20px;text-align:left;background:var(--card);border:1px dashed var(--line)}
+.mara.on{border:1px solid rgba(217,178,106,.5);background:linear-gradient(180deg,rgba(217,178,106,.1),transparent),var(--card)}
+.mara>span:first-child{font-size:24px}.mara b{display:block;font-size:16px}.mara small{color:var(--mut);font-size:13px}.mara .ar{margin-left:auto;color:var(--a2);font-size:22px}
+.maraopz{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.maraopz .btn{flex-direction:column;gap:2px;padding:12px}.maraopz small{font-weight:500;font-size:12px;color:var(--mut)}
+.og-mara{display:block;font-size:12px;color:var(--a2);font-weight:700;margin-top:3px}
+.premi .pr-r{display:flex;gap:12px;align-items:flex-start;margin-top:4px}.premi .pr-r+.pr-r{margin-top:12px}
+.premi .pr-r>span{font-size:22px;line-height:1.2}.premi .pr-r b{font-size:15px}.premi .pr-r p{font-size:14px;color:var(--mut);margin-top:2px;line-height:1.45}
+.premi .rsrc{font-size:11px;color:var(--mut2);margin-top:10px}
 </style>
 </head>
 <body>
@@ -1035,7 +1045,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.88';
+const VERSIONE = '2.89';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1399,10 +1409,10 @@ function renderOggi(){
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
     return `<div class="og-u"><div class="og-up" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}</div>
-      <div class="og-ut" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span><b class="og-ep">${epCode(nx)}</b> · ${esc(epT(sh, nx))}</span><div class="bar"><i style="width:${x.pct}%"></i></div></div>
+      <div class="og-ut" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span><b class="og-ep">${epCode(nx)}</b> · ${esc(epT(sh, nx))}</span>${(() => { const mm = maratona(sh, x); return mm ? `<span class="og-mara">🎯 ${plur(mm.n, 'episodio', 'episodi')} a sera · entro ${esc(fData(mm.d, false))}</span>` : ''; })()}<div class="bar"><i style="width:${x.pct}%"></i></div></div>
       <button class="qcheck" data-act="quick" data-id="${sh.id}" aria-label="Segna visto">${I.check}</button></div>`; }).join('')}</div>`;
   h += '</div><div class="og-col">';
-  if (usL.length) h += `<h2 class="sec">In uscita <small>prossimi 7 giorni</small></h2><div class="og-us fadein">${usL.slice(0, 10).map(u => `<div class="og-u" data-act="openShow" data-id="${u.sh.id}" role="button">
+  if (usL.length) h += `<h2 class="sec">In uscita <small>prossimi 7 giorni</small><button class="lnk og-lnk" data-act="calIcs">📅 Calendario</button></h2><div class="og-us fadein">${usL.slice(0, 10).map(u => `<div class="og-u" data-act="openShow" data-id="${u.sh.id}" role="button">
       <div class="og-g${u.d === t ? ' oggi' : ''}"><b>${u.d === t ? 'Oggi' : u.d === addDays(t, 1) ? 'Domani' : new Date(u.d + 'T12:00').toLocaleDateString('it-IT', {weekday:'short'})}</b><span>${+u.d.slice(8)}</span></div>
       <div class="og-up">${poster(showImg(u.sh, 'w185'), showName(u.sh), 'pimg')}</div>
       <div class="og-ut"><b>${esc(showName(u.sh))}</b><span>${u.l.length > 1 ? `${epCode(u.l[0])}–${u.l[u.l.length - 1].n} · ${u.l.length} episodi` : `${epCode(u.l[0])} · ${esc(epT(u.sh, u.l[0]))}`}</span></div></div>`).join('')}</div>`;
@@ -1411,6 +1421,100 @@ function renderOggi(){
   if (todo.length) h += `<h2 class="sec">Film in lista <small>${todo.length}</small>${todo.length > 6 ? '<button class="lnk og-lnk" data-act="tab" data-t="film">Tutti ›</button>' : ''}</h2>
     <div class="og-fg">${todo.slice(0, 6).map(m => `<button class="og-f fadein" data-act="openMovie" data-id="${m.id}">${poster(movImg(m), m.title)}<div class="cap">${esc(m.title)}</div></button>`).join('')}</div>`;
   return h + '</div></div>';
+}
+
+/* ---------- 2.89: MARATONA GUIDATA ----------
+   sh.entro = 'AAAA-MM-GG': "voglio finire entro…". Visto! dice quanti episodi a sera. Si toglie da solo a obiettivo passato o serie finita. */
+function maratona(sh, x){
+  if (!sh.entro || !x.next || !x.left) return null;
+  const t = oggi(); if (sh.entro < t) return null;
+  const gg = Math.round((new Date(sh.entro + 'T12:00') - new Date(t + 'T12:00')) / 864e5) + 1;
+  const n = Math.ceil(x.left / gg);
+  return {gg, n, min:Math.round(x.leftMin / gg), d:sh.entro};
+}
+function maratonaSlot(sh, x){
+  if (!x.next || !x.left || sh.dropped) return '';
+  const m = maratona(sh, x);
+  if (!m) return `<button class="mara fadein" data-act="maraModal" data-id="${sh.id}"><span>🎯</span><span><b>Finisci entro…</b><small>Ti dico quanti episodi a sera</small></span><span class="ar">›</span></button>`;
+  return `<button class="mara on fadein" data-act="maraModal" data-id="${sh.id}"><span>🎯</span><span><b>${plur(m.n, 'episodio', 'episodi')} a sera</b><small>per finire entro ${esc(fData(m.d, false))} · circa ${ore(m.min)} al giorno · ${m.gg === 1 ? 'ultimo giorno' : 'mancano ' + m.gg + ' giorni'}</small></span><span class="ar">›</span></button>`;
+}
+function maraModal(id){
+  const sh = D.series[id], t = oggi(), dow = (new Date(t + 'T12:00').getDay() + 6) % 7;
+  const opz = [['Entro domenica', addDays(t, 6 - dow || 7)], ['Entro 10 giorni', addDays(t, 9)], ['Entro 14 giorni', addDays(t, 13)], ['Entro un mese', addDays(t, 29)]];
+  $('#mcard').innerHTML = `<h3 style="font:700 22px var(--serif)">🎯 Finisci ${esc(showName(sh))}</h3><p class="cap2" style="white-space:normal;margin:6px 0 14px">Scegli quando vuoi arrivare in fondo: ti dico quanti episodi guardare ogni sera, anche nella pagina Oggi.</p>
+    <div class="maraopz">${opz.map(([l, d]) => `<button class="btn ghost" data-act="maraSet" data-id="${id}" data-d="${d}">${l}<small>${esc(fData(d, false))}</small></button>`).join('')}</div>
+    <div class="mrow">${sh.entro ? `<button class="btn ghost" data-act="maraSet" data-id="${id}" data-d="">Togli l'obiettivo</button>` : ''}<button class="btn ghost" data-act="closeModal">Chiudi</button></div>`;
+  $('#modal').classList.add('open');
+}
+
+/* ---------- 2.89: PREMI E LUOGHI DELLE RIPRESE (Wikidata) ----------
+   Nella scheda: i premi vinti (Oscar, Emmy, Golden Globe…) e dove è stato girato. Ricordati 30 giorni (visto-premi, al massimo 150). */
+const PREMI = 'visto-premi';
+async function caricaPremi(k, id){
+  const prop = k === 'movie' ? 'P4947' : 'P4983';
+  const q = `SELECT DISTINCT ?tipo ?xLabel WHERE { ?s wdt:${prop} "${id}" . { ?s wdt:P166 ?x . BIND("p" AS ?tipo) } UNION { ?s wdt:P915 ?x . BIND("l" AS ?tipo) }
+    SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } } LIMIT 80`;
+  const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), {headers:{Accept:'application/sparql-results+json'}});
+  if (!r.ok) throw new Error('Wikidata ' + r.status);
+  const b = (await r.json()).results.bindings, p = [], l = [];
+  b.forEach(x => { const v = x.xLabel?.value; if (v && !/^Q\d+$/.test(v)) (x.tipo.value === 'p' ? p : l).push(v); });
+  return {p:[...new Set(p)], l:[...new Set(l)]};
+}
+function premiBox(c){
+  if (!c || (!c.p.length && !c.l.length)) return '';
+  const pr = c.p.sort((a, b) => /oscar|academy/i.test(b) - /oscar|academy/i.test(a));
+  return `<div class="box premi fadein"><h4>Premi e luoghi</h4>${pr.length ? `<div class="pr-r"><span>🏆</span><div><b>${pr.length === 1 ? '1 premio vinto' : pr.length + ' premi vinti'}</b><p>${pr.slice(0, 4).map(esc).join(' · ')}${pr.length > 4 ? ` · e altri ${pr.length - 4}` : ''}</p></div></div>` : ''}
+    ${c.l.length ? `<div class="pr-r"><span>📍</span><div><b>Girato a</b><p>${c.l.slice(0, 6).map(esc).join(' · ')}</p></div></div>` : ''}<div class="rsrc">Fonte: Wikidata</div></div>`;
+}
+const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(PREMI) || {}, c = m[key];
+  if (!c || Date.now() - c.at > 30 * 864e5){ UI.premiIn = UI.premiIn || {};
+    if (!UI.premiIn[key]){ UI.premiIn[key] = 1; setTimeout(() => caricaPremi(k, id).then(v => { const mm = load(PREMI) || {}; mm[key] = {...v, at:Date.now()};
+      Object.keys(mm).sort((a, b) => mm[b].at - mm[a].at).slice(150).forEach(z => delete mm[z]); try { localStorage.setItem(PREMI, JSON.stringify(mm)); } catch(e){}
+      const el = document.getElementById('premi-' + key); if (el) el.innerHTML = premiBox(mm[key]); }).catch(() => {}).finally(() => { UI.premiIn[key] = 0; }), 400); } }
+  return `<div id="premi-${key}">${premiBox(c)}</div>`; };
+
+/* ---------- 2.89: USCITE NEL CALENDARIO DELL'IPHONE ----------
+   Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
+function calendarioIcs(){
+  const t = oggi(), fine = addDays(t, 60), ev = [];
+  Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
+    sh.eps.forEach(e => { if (e.d && e.d >= t && e.d <= fine && !sh.watched[e.i]) ev.push({sh, e}); }); });
+  if (!ev.length) return toast('Nessuna uscita nei prossimi 60 giorni per le tue serie');
+  const pul = s => String(s).replace(/[\;,]/g, m => '\\' + m).replace(/\n/g, ' ');
+  const ora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const righe = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Visto!//Uscite//IT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Visto! · Uscite'];
+  ev.forEach(({sh, e}) => { const d = e.d.replace(/-/g, ''), d2 = addDays(e.d, 1).replace(/-/g, '');
+    righe.push('BEGIN:VEVENT', `UID:visto-${sh.id}-${e.i}@visto`, `DTSTAMP:${ora}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`,
+      `SUMMARY:${pul(`📺 ${showName(sh)} · ${epCode(e)}`)}`, `DESCRIPTION:${pul(epT(sh, e) + ' — da Visto!')}`, 'TRANSP:TRANSPARENT', 'END:VEVENT'); });
+  righe.push('END:VCALENDAR');
+  const blob = new Blob([righe.join('\r\n')], {type:'text/calendar'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'Visto uscite.ics'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  toast(`📅 ${plur(ev.length, 'uscita', 'uscite')} pronte: aprile con Calendario e tocca "Aggiungi tutto"`, null, null, 6000);
+}
+
+/* ---------- 2.89: SIRI E COMANDI RAPIDI ----------
+   ...?segna=Dexter → chiede conferma e segna il prossimo episodio; ...?apri=Dexter → apre la scheda. */
+function serieDaNome(txt){
+  const q = txt.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); if (!q) return [];
+  const nm = sh => showName(sh).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const l = Object.values(D.series).filter(sh => !sh.dropped && nm(sh).includes(q));
+  return l.sort((a, b) => (nm(a) === q ? -1 : 0) - (nm(b) === q ? -1 : 0) || (b.lastW || 0) - (a.lastW || 0));
+}
+function azioneDaLink(){
+  const p = new URLSearchParams(location.search), segna = p.get('segna'), apri = p.get('apri');
+  if (!segna && !apri) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const l = serieDaNome(segna || apri);
+  if (!l.length) return toast(`Non trovo una serie che si chiami "${esc(segna || apri)}"`, null, null, 5000);
+  const sh = l[0];
+  if (apri) return showSheet(sh.id);
+  const x = showStats(sh);
+  if (!x.next) return toast(`<b>${esc(showName(sh))}</b>: sei già in pari`, null, null, 4000);
+  $('#mcard').innerHTML = `<div style="text-align:center"><div class="st-k" style="margin-bottom:6px">Da Siri</div><h3 style="font:700 22px var(--serif)">${esc(showName(sh))}</h3>
+    <p style="margin:8px 0 2px">Segno come visto <b>${epCode(x.next)}</b> · ${esc(epT(sh, x.next))}?</p></div>
+    <div class="mrow"><button class="btn ghost" data-act="closeModal">No</button><button class="btn" data-act="segnaLink" data-id="${sh.id}">Sì, segna</button></div>`;
+  $('#modal').classList.add('open');
 }
 
 function renderSerie(){
@@ -1639,6 +1743,9 @@ function renderIo(){
   </div>
   <div class="box"><h4>Generi preferiti</h4><p class="plot" style="font-size:14px;margin-bottom:10px">${(D.genPref || []).length ? 'Scelti da te: <b>' + D.genPref.map(esc).join(' · ') + '</b>.' : 'Automatici: Visto! usa i primi tre della classifica dei tuoi generi.'} Servono per i titoli suggeriti di attori e registi.</p>
     <div class="acts" style="margin-top:0"><button class="btn small ghost" data-act="genPrefOpen">${(D.genPref || []).length ? 'Cambia' : 'Scegli i tuoi'}</button>${(D.genPref || []).length ? '<button class="btn small ghost" data-act="genPrefOff">Torna automatici</button>' : ''}</div></div>
+  <div class="box"><h4>Siri e Comandi Rapidi</h4><p class="plot" style="font-size:14px">Con l'app Comandi crea un comando con l'azione <b>Apri URL</b> e questo indirizzo, mettendo al posto di <i>NOME</i> la serie (o "Chiedi ogni volta"):</p>
+    <p class="plot" style="font-size:13px;margin-top:8px;word-break:break-all"><b>${esc(location.origin + location.pathname)}?segna=NOME</b></p>
+    <p class="cap2" style="white-space:normal;margin-top:8px">"Ehi Siri, ho visto…" e Visto! ti chiede conferma prima di segnare il prossimo episodio. Con <b>?apri=NOME</b> apre la scheda.</p></div>
   <div class="box"><h4>Sincronizzazione tra dispositivi</h4>
     <p class="plot" style="font-size:14px;margin-bottom:10px">Stato: ${sync}</p>
     <div class="lbl">Utente GitHub</div><input class="fld" id="ghUser" value="${esc(C.ghUser)}" placeholder="es. stich130476" autocapitalize="off" spellcheck="false">
@@ -1742,6 +1849,7 @@ function showSheet(id, keep){
         ${sh.dropped ? `<button class="btn ghost" data-act="drop" data-id="${id}">↩︎ Dai un'altra possibilità</button>` : ''}
         <button class="btn ghost" data-act="more" data-k="s" data-id="${id}">Altre azioni</button></div></div>
     ${riassSlot(sh, x)}
+    ${maratonaSlot(sh, x)}
     ${visto(sh) ? vsRiga('s', id, sh) : ''}
     ${dove(sh.prov, [], 'Dove vederla')}
     <div class="box"><h4>Episodi</h4>
@@ -1768,6 +1876,7 @@ function showSheet(id, keep){
       ${sh.notes ? `<p class="plot" style="font-style:italic">“${esc(sh.notes)}”</p>` : (Object.keys(sh.sv || {}).length ? '<p class="cap2" style="font-size:14px">Manca il giudizio sulla serie intera</p>' : '<p class="cap2" style="font-size:14px">Ancora nessun voto né commento: com\'è questa serie? Di cosa parla, cosa ti ha colpito?</p>')}
       <div class="acts"><button class="btn ghost" data-act="rateShow" data-id="${id}">${sh.myRating || sh.notes ? 'Modifica voto e commento' : Object.keys(sh.sv || {}).length ? '★ Vota la serie intera' : '★ Vota e commenta'}</button></div></div>
     ${uniSlot('tv', sh.tmdb)}
+    ${premiSlot('tv', sh.tmdb)}
   </div>`, keep);
   // la fila delle stagioni resta sulla stagione scelta (prima tornava all'inizio e la 13ª spariva)
   const sc = $('#sheetIn .schips'), on = sc && sc.querySelector('.schip.on');
@@ -1850,6 +1959,7 @@ function movieSheet(id, keep){
     ${typeof m.id === 'number' ? castSlot('m' + m.id) : ''}
     ${critica(m.title, m.orig, m.year, m.vote, 'film', 'm' + m.id)}
     ${typeof m.id === 'number' ? uniSlot('movie', m.id) : ''}
+    ${typeof m.id === 'number' ? premiSlot('movie', m.id) : ''}
     <div class="acts" style="margin-top:14px">${m.dropped ? `<button class="btn ghost" data-act="dropM" data-id="${id}">↩︎ Dai un'altra possibilità</button>` : ''}<button class="btn ghost" data-act="more" data-k="m" data-id="${id}">Altre azioni</button></div>
   </div>`, keep);
 }
@@ -3117,9 +3227,10 @@ const A = {
     const sh = D.series[d.id], t = oggi(), eps = sh.eps.filter(e => e.s == d.s && e.d && e.d <= t);
     const all = eps.every(e => sh.watched[e.i]);
     if (!all && !d.quando && !C.archivio) return quandoModal(sh, +d.s);
+    const prima = {...sh.watched}, annulla = () => { sh.watched = prima; save(); refreshView(); }; // 2.89: Annulla
     eps.forEach(e => { if (!all && sh.watched[e.i]) return; markEp(sh, e.i, !all, true); if (!all && d.quando) sh.watched[e.i] = d.quando; }); // gli episodi già visti tengono la loro data
     save(); showSheet(+d.id, true); // 2.73: dalla 2.64 queste due istruzioni erano finite dentro il commento
-    toast(all ? `Stagione ${d.s}: spunte tolte` : `Stagione ${d.s} segnata come vista`);
+    toast(all ? `Stagione ${d.s}: spunte tolte` : `Stagione ${d.s} segnata come vista`, 'Annulla', annulla, 6000);
     if (!all && stagioneFinita(sh, d.s)) chiediVotoStagione(sh, +d.s);
   },
   allShow(d){
@@ -3134,15 +3245,15 @@ const A = {
     if (m.dropped){ toast('👎 Film bocciato', 'Annulla', () => { m.dropped = false; save(); refreshView(); }, 6000); if (m.state === 'seen' && !m.comment) setTimeout(() => rateModal(m.id), 900); }
     else toast('Ok, un\'altra possibilità!');
   },
-  closeShow(d){ const sh = D.series[d.id]; sh.closed = true; save(); showSheet(+d.id, true); toast('✓ Serie segnata come conclusa: va tra le Finite. Se dovesse tornare, ti avviso comunque', null, null, 5000); },
+  closeShow(d){ const sh = D.series[d.id]; sh.closed = true; save(); showSheet(+d.id, true); toast('✓ Serie segnata come conclusa: va tra le Finite. Se dovesse tornare, ti avviso comunque', 'Annulla', () => { delete sh.closed; save(); refreshView(); }, 6000); },
   stopShow(d){ const sh = D.series[d.id]; sh.stopped = !sh.stopped; if (sh.stopped) sh.paused = false; save(); showSheet(+d.id, true);
-    toast(sh.stopped ? '🏁 Chiusa: va tra le Finite, con gli episodi che hai visto. Niente più avvisi' : 'Ok, di nuovo tra le serie da guardare', null, null, 5000); },
+    toast(sh.stopped ? '🏁 Chiusa: va tra le Finite, con gli episodi che hai visto. Niente più avvisi' : 'Ok, di nuovo tra le serie da guardare', 'Annulla', () => { sh.stopped = !sh.stopped; save(); refreshView(); }, 6000); },
   drop(d){
     const sh = D.series[d.id]; sh.dropped = !sh.dropped; if (sh.dropped) sh.paused = false; save(); showSheet(+d.id, true);
     if (sh.dropped){ toast('👎 Serie bocciata: niente più avvisi per lei', 'Annulla', () => { sh.dropped = false; save(); refreshView(); }, 6000); if (!sh.notes) setTimeout(() => rateShowModal(sh.id, false, true), 900); }
     else toast('Ok, un\'altra possibilità!');
   },
-  pause(d){ const sh = D.series[d.id]; sh.paused = !sh.paused; save(); showSheet(+d.id, true); toast(sh.paused ? 'Serie messa in pausa' : 'Bentornato!'); },
+  pause(d){ const sh = D.series[d.id]; sh.paused = !sh.paused; save(); showSheet(+d.id, true); toast(sh.paused ? 'Serie messa in pausa' : 'Bentornato!', 'Annulla', () => { sh.paused = !sh.paused; save(); refreshView(); }, 5000); },
   removeShow(d){ const sh = D.series[d.id]; delete D.series[d.id]; save(); closeSheet(); toast(`<b>${esc(showName(sh))}</b> rimossa`, 'Annulla', () => { D.series[d.id] = sh; save(); render(); }); },
   removeMovie(d){ const m = D.movies[d.id]; delete D.movies[d.id]; save(); closeSheet(); toast(`<b>${esc(m.title)}</b> rimosso`, 'Annulla', () => { D.movies[d.id] = m; save(); render(); }); },
   unsee(d){ const m = D.movies[d.id]; m.state = 'todo'; m.seenAt = ''; m.seenTs = 0; save(); movieSheet(d.id); },
@@ -3246,6 +3357,10 @@ const A = {
   year(){ yearSheet(); },
   story(d){ yearStory(d.y); },
   record(){ recordSheet(); },
+  maraModal(d){ maraModal(+d.id); },
+  maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
+  calIcs(){ calendarioIcs(); },
+  segnaLink(d){ $('#modal').classList.remove('open'); A.quick({id:d.id}, document.body); },
   bacheca(){ UI.open = {type:'bacheca'}; openSheet(`<div class="pad" style="padding-top:58px"><h1 class="big" style="margin-bottom:4px">Bacheca</h1><div class="sub">Traguardi, sfide e medaglie</div>${UI.bacheca || ''}</div>`); requestAnimationFrame(() => document.querySelectorAll('#sheet .tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); })); },
   invitoVai(d){ $('#modal').classList.remove('open'); setTimeout(() => yearStory(d.y), 250); },
   yearGo(d){ yearSheet(d.y); $('#sheet').scrollTop = 0; },
@@ -4215,6 +4330,7 @@ navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo ===
   if (C.ghToken && fissaPiatt()) save();
   if (!C.ghToken || UI.letto) archiviaAnni(); // 2.84: mai su dati non ancora sincronizzati
   setTimeout(invitoAnno, 2500);
+  setTimeout(azioneDaLink, 900); // 2.89: ?segna= / ?apri= da Siri e Comandi Rapidi
   setTimeout(preparaCopertine, 6000);
   setTimeout(controllaImport, 1500);
   UI.vn = 0;
