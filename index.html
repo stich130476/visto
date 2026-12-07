@@ -986,13 +986,13 @@ html[data-theme=light] .ncard{background:linear-gradient(var(--bg2),var(--bg2)) 
 .tonight{border-radius:20px;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(120deg,rgba(217,178,106,.9),#ff7a5c 60%,#ffc857) border-box}
 .yearbtn,html[data-theme=light] .yearbtn{border-radius:20px;background:radial-gradient(90% 120% at 50% -30%,rgba(246,214,140,.22),transparent 65%),#0d0b12;border:1px solid rgba(217,178,106,.4);color:#f5f2fb}
 .yearbtn b{background:var(--oro-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.yearbtn small,html[data-theme=light] .yearbtn small{color:#b9b2c8}
+.yearbtn small,html[data-theme=light] .yearbtn.yearbtn.yearbtn small{color:#b9b2c8} /* classe ripetuta: deve vincere sulla regola chiara con :is() */
 .yearbtn .ar{color:var(--oro)}
 .yb-ic{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(217,178,106,.12);color:var(--oro-t)}
 .yb-ic svg{width:28px;height:28px}
 .yhero,html[data-theme=light] .yhero{background:radial-gradient(70% 55% at 50% -5%,rgba(246,214,140,.28),transparent 70%),radial-gradient(60% 50% at 50% 110%,rgba(255,94,98,.18),transparent 70%),#0d0b12;color:#f5f2fb}
 .yhero .yy{background:var(--oro-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.yhero p,html[data-theme=light] .yhero p{color:#d9d2e6}
+.yhero p,html[data-theme=light] .yhero.yhero.yhero p{color:#d9d2e6}
 .bsum,.og-us,.cwc,.og-c{border-radius:20px}
 .cart{border-radius:22px}
 html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,.12)}
