@@ -1045,7 +1045,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.89';
+const VERSIONE = '2.90';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1849,7 +1849,6 @@ function showSheet(id, keep){
         ${sh.dropped ? `<button class="btn ghost" data-act="drop" data-id="${id}">↩︎ Dai un'altra possibilità</button>` : ''}
         <button class="btn ghost" data-act="more" data-k="s" data-id="${id}">Altre azioni</button></div></div>
     ${riassSlot(sh, x)}
-    ${maratonaSlot(sh, x)}
     ${visto(sh) ? vsRiga('s', id, sh) : ''}
     ${dove(sh.prov, [], 'Dove vederla')}
     <div class="box"><h4>Episodi</h4>
@@ -1877,7 +1876,8 @@ function showSheet(id, keep){
       <div class="acts"><button class="btn ghost" data-act="rateShow" data-id="${id}">${sh.myRating || sh.notes ? 'Modifica voto e commento' : Object.keys(sh.sv || {}).length ? '★ Vota la serie intera' : '★ Vota e commenta'}</button></div></div>
     ${uniSlot('tv', sh.tmdb)}
     ${premiSlot('tv', sh.tmdb)}
-  </div>`, keep);
+    ${maratonaSlot(sh, x)}
+  </div>`, keep); // 2.90: la maratona in fondo alla scheda (Stefano)
   // la fila delle stagioni resta sulla stagione scelta (prima tornava all'inizio e la 13ª spariva)
   const sc = $('#sheetIn .schips'), on = sc && sc.querySelector('.schip.on');
   if (on && sc.scrollWidth > sc.clientWidth){ const prima = UI.schL?.[id]; if (prima != null) sc.scrollLeft = prima;
