@@ -976,6 +976,26 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
   .seg.two{flex-wrap:nowrap;gap:4px}
   .seg.two button{flex:1 1 0;padding:10px 6px}
 }
+/* ===== 2.88: STILE "SALA" =====
+   Un solo linguaggio in tutta l'app: niente più viola, luce calda da proiettore, oro per i momenti "da sala"
+   (riepiloghi, premi, numeri), corallo per le azioni (spunte, pulsanti). Angoli e bordi uniformi. */
+:root{--oro:#d9b26a;--oro-t:#f3e2bd;--oro-grad:linear-gradient(180deg,#fff8e6 20%,#d4a85a)}
+body::before{background:radial-gradient(70% 38% at 50% -8%,rgba(246,214,140,.11),transparent 70%),radial-gradient(50% 35% at 100% 10%,rgba(255,94,98,.09),transparent 70%)}
+.ncard{border-radius:20px;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(135deg,rgba(255,94,98,.55),rgba(217,178,106,.45)) border-box}
+html[data-theme=light] .ncard{background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(135deg,rgba(255,94,98,.6),rgba(196,140,60,.5)) border-box}
+.tonight{border-radius:20px;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,linear-gradient(120deg,rgba(217,178,106,.9),#ff7a5c 60%,#ffc857) border-box}
+.yearbtn,html[data-theme=light] .yearbtn{border-radius:20px;background:radial-gradient(90% 120% at 50% -30%,rgba(246,214,140,.22),transparent 65%),#0d0b12;border:1px solid rgba(217,178,106,.4);color:#f5f2fb}
+.yearbtn b{background:var(--oro-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.yearbtn small,html[data-theme=light] .yearbtn small{color:#b9b2c8}
+.yearbtn .ar{color:var(--oro)}
+.yb-ic{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(217,178,106,.12);color:var(--oro-t)}
+.yb-ic svg{width:28px;height:28px}
+.yhero,html[data-theme=light] .yhero{background:radial-gradient(70% 55% at 50% -5%,rgba(246,214,140,.28),transparent 70%),radial-gradient(60% 50% at 50% 110%,rgba(255,94,98,.18),transparent 70%),#0d0b12;color:#f5f2fb}
+.yhero .yy{background:var(--oro-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.yhero p,html[data-theme=light] .yhero p{color:#d9d2e6}
+.bsum,.og-us,.cwc,.og-c{border-radius:20px}
+.cart{border-radius:22px}
+html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,.12)}
 </style>
 </head>
 <body>
@@ -1015,7 +1035,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.87';
+const VERSIONE = '2.88';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1579,7 +1599,7 @@ function renderIo(){
     <div class="cart-big">${fmtN(Math.round((epMin + fMin) / 60))}<small>ore davanti allo schermo</small></div>
     <div class="cart-sub">${ore(epMin)} di serie · ${ore(fMin)} di cinema</div>
     <div class="cart-row"><div><b>${fmtN(eps)}</b><span>episodi</span></div><div><b>${seen.length}</b><span>film</span></div><div><b>${avg}</b><span>voto medio</span></div><div><b>${epYear + filmYear}</b><span>nel ${y}</span></div></div></div>
-  <button class="yearbtn fadein" data-act="year"><span style="font-size:34px">✨</span><span><b>Il mio ${y} in Visto!</b><small>Il riepilogo del tuo anno davanti allo schermo</small></span><span class="ar">›</span></button>
+  <button class="yearbtn fadein" data-act="year"><span class="yb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.5a2.5 2.5 0 0 0 0 5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2.5a2.5 2.5 0 0 0 0-5Z"/><path d="M15 5v12" stroke-dasharray="1.6 2"/><path d="m8.6 9.4.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3Z"/></svg></span><span><b>Il mio ${y} in Visto!</b><small>Il riepilogo del tuo anno davanti allo schermo</small></span><span class="ar">›</span></button>
   <div class="iog">
   ${top[0][1] ? `<div class="box"><h4>La classifica dei tuoi generi</h4>${top.map(([g, n], i) => `<div class="gbar" data-act="genre" data-g="${esc(g)}" role="button" style="cursor:pointer"><em style="width:18px;text-align:left;color:${i < 3 ? 'var(--a2)' : 'var(--mut2)'};font-weight:800">${i + 1}</em><span>${esc(g)}${(D.genPref || []).includes(g) ? ' <b style="color:var(--a2);font-size:12px">★</b>' : ''}</span><div class="bar"><i style="width:${n / mx * 100}%;${n ? '' : 'opacity:0'}"></i></div><em>${n}</em><span style="width:24px;text-align:right">${move(g)}</span></div>`).join('')}
     <p class="cap2" style="margin-top:8px;white-space:normal">Tocca un genere per vedere i titoli · le frecce mostrano come cambia la classifica rispetto alla settimana scorsa</p></div>` : ''}
@@ -1955,8 +1975,9 @@ function yearSheet(yy){
   openSheet(`<div class="yhero">${anni.length > 1 ? `<div class="ynav">${anni.map(a => `<button class="${a === y ? 'on' : ''}" data-act="yearGo" data-y="${a}">${a}</button>`).join('')}</div>` : ''}<div class="yy">${y}</div><p>${empty ? 'Il tuo anno comincia qui: spunta episodi e film e questa pagina si riempie.' : `Un anno di storie: <b>${ore(min)}</b> davanti allo schermo`}</p></div>
   <div class="pad">${empty ? '' : `
     <div class="yacts fadein"><button class="ystory" data-act="story" data-y="${y}"><span>▶</span>Guarda il tuo ${y}, come al cinema</button><button class="yrec" data-act="record" aria-label="Albo dei record">🏆</button></div>
-    <div class="tiles"><div class="tile" style="--c:#ff5e62"><b>${eps}</b><span>episodi</span></div><div class="tile" style="--c:#7d6bff"><b>${films.length}</b><span>film</span></div>
-      <div class="tile" style="--c:#22b8aa"><b>${finite}</b><span>serie completate o in pari</span></div><div class="tile" style="--c:#ffb648"><b>${ore(min)}</b><span>in totale</span></div></div>
+    <div class="cart fadein" style="margin-bottom:4px"><div class="st-beam"></div><div class="st-k">Il ${y} in sala</div>
+      <div class="cart-big">${Math.round(min / 60).toLocaleString('it-IT')}<small>ore davanti allo schermo</small></div>
+      <div class="cart-row" style="grid-template-columns:repeat(3,1fr)"><div><b>${eps}</b><span>episodi</span></div><div><b>${films.length}</b><span>film</span></div><div><b>${finite}</b><span>serie finite o in pari</span></div></div></div>
     ${best ? `<div class="box"><h4>Il film dell'anno</h4><p class="cap2" style="white-space:normal;margin:-4px 0 10px">il voto più alto che hai dato tra i film visti nel ${y}</p><div class="feat" data-act="openMovie" data-id="${best.id}" role="button">${poster(movImg(best), best.title, 'pimg')}<div><b>${esc(best.title)}</b>${stars(best.rating)}${best.comment ? `<p class="plot" style="font-style:italic;margin-top:6px;font-size:14px">“${esc(best.comment)}”</p>` : ''}</div></div></div>` : ''}
     ${ts ? `<div class="box"><h4>La serie dell'anno</h4><p class="cap2" style="white-space:normal;margin:-4px 0 10px">${perVoto ? `il voto più alto tra le serie seguite nel ${y}` : `la serie di cui hai visto più episodi nel ${y}`}</p><div class="feat" data-act="openShow" data-id="${ts.id}" role="button">${poster(showImg(ts), showName(ts), 'pimg')}<div><b>${esc(showName(ts))}</b>${stars(ts.myRating)}<p class="cap2" style="font-size:14px">${topS[1]} episodi visti nel ${y}</p></div></div></div>` : ''}
     ${fRank.length > 1 || sRank.length > 1 ? `<div class="box"><h4>Il podio del ${y}</h4>
