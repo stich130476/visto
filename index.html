@@ -1045,7 +1045,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.90';
+const VERSIONE = '2.91';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1119,7 +1119,8 @@ async function tmdb(path, params = {}){
   if (!r.ok) throw new Error('TMDB ' + r.status);
   return r.json();
 }
-const provList = (wp, kind = 'flatrate') => ((wp?.results?.IT || {})[kind] || []).map(p => ({n:p.provider_name, l:p.logo_path}));
+// 2.91: senza tipo = streaming vero (abbonamento + gratis + gratis con pubblicità), mai noleggio o acquisto
+const provList = (wp, kind) => { const r = wp?.results?.IT || {}, out = []; (kind ? [kind] : ['flatrate', 'free', 'ads']).forEach(k => (r[k] || []).forEach(p => { if (!out.some(o => o.n === p.provider_name)) out.push({n:p.provider_name, l:p.logo_path}); })); return out; };
 
 /* ---------- SERIE ---------- */
 function packShow(s){
@@ -1949,7 +1950,7 @@ function movieSheet(id, keep){
       <p class="cap2" style="margin:4px 0 10px">${m.seenAt ? 'Visto il ' + esc(fData(m.seenAt)) : ''}</p>
       ${m.comment ? `<p class="plot" style="font-style:italic">“${esc(m.comment)}”</p>` : '<p class="cap2">Nessun commento</p>'}
       <div class="acts"><button class="btn ghost" data-act="rate" data-id="${id}">Modifica voto e commento</button></div></div>`
-    : `<div class="box">${m.gone ? `<p class="plot" style="margin-bottom:12px;color:#ff9a7a">Non è più su ${esc(nomeP(m.gone.n))} dal ${esc(fData(m.gone.d))}${m.prov?.length ? '' : ' e per ora non è su nessuna piattaforma in abbonamento'}.</p>` : ''}${m.rel && m.rel > t ? `<p class="plot" style="margin-bottom:12px">Esce in Italia <b style="color:var(--a2)">${esc(fGiorno(m.rel))}${fGiorno(m.rel) !== fData(m.rel) ? ' (' + esc(fData(m.rel)) + ')' : ''}</b>. Ti avviso tra le novità.</p>` : ''}
+    : `<div class="box">${m.gone ? `<p class="plot" style="margin-bottom:12px;color:#ff9a7a">Non è più su ${esc(nomeP(m.gone.n))} dal ${esc(fData(m.gone.d))}${m.prov?.length ? '' : ' e per ora non è in streaming'}.</p>` : ''}${m.rel && m.rel > t ? `<p class="plot" style="margin-bottom:12px">Esce in Italia <b style="color:var(--a2)">${esc(fGiorno(m.rel))}${fGiorno(m.rel) !== fData(m.rel) ? ' (' + esc(fData(m.rel)) + ')' : ''}</b>. Ti avviso tra le novità.</p>` : ''}
       <div class="stato">${m.dropped ? '<span class="stg no">Bocciato</span>' : '<span class="stg">🔖 Da vedere</span>'}<span>${m.added ? 'in lista dal ' + esc(fData(giornoDi(m.added))) : 'nella tua lista'}</span></div>
       <div class="acts" style="margin-top:12px"><button class="btn ghost segna" data-act="rate" data-id="${id}"><i></i>Segna come visto</button></div></div>`}
     ${visto(m) ? vsRiga('m', m.id, m) : ''}
@@ -3611,15 +3612,16 @@ async function checkNews(force){
   if (C.tmdb) for (const old of ms){
     try {
       const nu = await fetchMovie(old.id);
-      const oldProv = new Set((old.prov || []).map(p => p.n)), added = (nu.prov || []).filter(p => !oldProv.has(p.n));
-      const tolta = (old.prov || []).find(p => !(nu.prov || []).some(q => q.n === p.n));
+      // 2.91: confronto sui nomi brevi ("con pubblicità", "Amazon Channel" non sono piattaforme nuove); al primo giro con le gratuite (pv 2) nessun avviso
+      const oldProv = new Set((old.prov || []).map(p => nomeP(p.n))), added = old.pv === 2 ? (nu.prov || []).filter(p => !oldProv.has(nomeP(p.n))) : [];
+      const tolta = (old.prov || []).find(p => !(nu.prov || []).some(q => nomeP(q.n) === nomeP(p.n)));
       if (tolta && !(nu.prov || []).length){ old.gone = {n:tolta.n, d:t}; addNews({id:`gone-${old.id}-${t}`, ref:'movie', rid:old.id, kind:'new', img:movImg(old, 'w185'), t:old.title, d:t, k:'Non più disponibile', d2:`Non è più su ${nomeP(tolta.n)}`}); }
       else if ((nu.prov || []).length) delete old.gone;
-      D.movies[old.id] = Object.assign(old, {rel:nu.rel, digital:nu.digital, prov:nu.prov, rent:nu.rent, plot:nu.plot || old.plot, poster:nu.poster || old.poster, back:nu.back || old.back});
+      D.movies[old.id] = Object.assign(old, {pv:2, rel:nu.rel, digital:nu.digital, prov:nu.prov, rent:nu.rent, plot:nu.plot || old.plot, poster:nu.poster || old.poster, back:nu.back || old.back});
       const img = movImg(old, 'w185');
       if (old.rel && old.rel > since && old.rel <= t) addNews({id:`rel-${old.id}`, ref:'movie', rid:old.id, kind:'new', img, t:old.title, d:old.rel, k:'Uscito al cinema', d2:`In sala da ${fGiorno(old.rel)}`});
       if (old.rel && old.rel > t && old.rel <= week) addNews({id:`relsoon-${old.id}`, ref:'movie', rid:old.id, kind:'soon', img, t:old.title, d:old.rel, k:'In arrivo al cinema', d2:`Esce ${fGiorno(old.rel)}`});
-      if (added.length && old.prov) addNews({id:`prov-${old.id}-${added[0].n}`, ref:'movie', rid:old.id, kind:'new', img, t:old.title, d:t, k:'Ora in streaming', d2:`Disponibile su ${[...new Set(added.map(p => nomeP(p.n)))].join(', ')}`});
+      if (added.length && old.prov) addNews({id:`prov-${old.id}-${added[0].n}`, ref:'movie', rid:old.id, kind:'new', img, t:old.title, d:t, k:'Ora in streaming', d2:(() => { const nn = [...new Set(added.map(p => nomeP(p.n)))]; return `Disponibile su ${nn.join(', ')}` + (nn.some(x => ABBO.test(x)) ? ' · nel tuo abbonamento' : ''); })()});
       await sleep(150);
     } catch(e){ errs++; }
   }

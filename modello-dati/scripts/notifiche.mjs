@@ -97,6 +97,11 @@ for (const c of collane){
 }
 
 // 3) Film in lista: uscita al cinema oggi e arrivo in streaming
+// streaming vero = abbonamento + gratis + gratis con pubblicità (mai noleggio o acquisto); nomi brevi come nell'app
+// (2.91: "con pubblicità" o "Amazon Channel" non contano come piattaforme nuove)
+const ABBO = /netflix|prime video|disney/i;
+const nomeP = n => String(n || '').replace(/ (with|con) (Ads|pubblicità)$/i, '').replace(/ Amazon Channel$/i, '').replace(/^Amazon Prime Video$/i, 'Prime Video').replace(/^Disney Plus$/i, 'Disney+').replace(/^Paramount Plus$/i, 'Paramount+').replace(/^Apple TV( Store|\+)?$/i, 'Apple TV').replace(/^Amazon Video$/i, 'Amazon').replace(/ Standard$| Basic$/i, '');
+const primoGiro = stato.provV !== 2; // primo giro con le piattaforme gratuite: si aggiorna l'elenco senza avvisi
 if (dati.tmdbKey){
   for (const m of Object.values(dati.movies || {})){
     if (m.state !== 'todo' || m.dropped || typeof m.id !== 'number') continue;
@@ -107,14 +112,17 @@ if (dati.tmdbKey){
     const rd = d.release_dates?.results?.find(r => r.iso_3166_1 === 'IT')?.release_dates || [];
     const cinema = rd.filter(r => r.type === 2 || r.type === 3).map(r => r.release_date.slice(0, 10)).sort()[0] || d.release_date;
     if (cinema === oggi) msgs.push({id: `cin-${m.id}`, tag: `cin-${m.id}`, title: `Oggi al cinema: ${d.title}`, body: 'Era nella tua lista "Da vedere" 🎬'});
-    const flat = (d['watch/providers']?.results?.IT?.flatrate || []).map(p => p.provider_name);
-    const prima = stato.prov[m.id];
-    const nuovi = prima ? flat.filter(p => !prima.includes(p)) : [];
+    const it = d['watch/providers']?.results?.IT || {};
+    const flat = [...new Set(['flatrate', 'free', 'ads'].flatMap(k => (it[k] || []).map(p => nomeP(p.provider_name))))];
+    const prima = stato.prov[m.id] ? [...new Set(stato.prov[m.id].map(nomeP))] : null;
+    const nuovi = prima && !primoGiro ? flat.filter(p => !prima.includes(p)).sort((a, b) => ABBO.test(b) - ABBO.test(a)) : [];
     const tolta = prima ? prima.find(p => !flat.includes(p)) : null;
     if (stato.init && tolta && !flat.length) msgs.push({id: `gone-${m.id}-${tolta}`, tag: `gone-${m.id}`, title: `Non più disponibile: ${d.title}`, body: `Non è più su ${tolta}. Era nella tua lista "Da vedere"`});
-    if (stato.init && nuovi.length) msgs.push({id: `str-${m.id}-${nuovi[0]}`, tag: `str-${m.id}`, title: `Ora in streaming: ${d.title}`, body: `Disponibile su ${nuovi.join(', ')} 🍿`});
+    if (stato.init && nuovi.length) msgs.push({id: `str-${m.id}-${nuovi[0]}`, tag: `str-${m.id}`, title: ABBO.test(nuovi[0]) ? `Ora su ${nuovi[0]}: ${d.title}` : `Ora in streaming: ${d.title}`,
+      body: ABBO.test(nuovi[0]) ? `È nel tuo abbonamento${nuovi.length > 1 ? ' (anche su ' + nuovi.slice(1).join(', ') + ')' : ''} 🍿` : `Disponibile su ${nuovi.join(', ')} 🍿`});
     stato.prov[m.id] = flat;
   }
+  stato.provV = 2;
 }
 
 // 4) Invio (senza doppioni)
