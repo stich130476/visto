@@ -412,7 +412,7 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .og-ut span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .og-f{flex:none;width:112px;scroll-snap-align:start;text-align:left}
 .og-f .cap{font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 2.87: cartellone dei numeri, calendario delle visioni, bacheca */
+/* 2.87: cartellone dei numeri e bacheca (il calendario delle visioni è stato provato e scartato da Stefano) */
 .cart{position:relative;overflow:hidden;border-radius:24px;padding:24px 20px 18px;text-align:center;background:#0d0b12;color:#f5f2fb;border:1px solid rgba(217,178,106,.35)}
 .cart .st-beam{position:absolute}.cart>*{position:relative}
 .cart .st-k{margin-bottom:6px}
@@ -423,19 +423,6 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .cart-row div+div{border-left:1px solid rgba(243,226,189,.12)}
 .cart-row b{display:block;font:800 23px/1.1 var(--serif);color:#fff3d6;font-variant-numeric:tabular-nums}
 .cart-row span{font-size:11px;letter-spacing:.4px;color:#a79fb7}
-.hm-wrap{overflow:hidden}
-.hm-h,.hm-g{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:3px}
-.hm-m{min-width:0;font-size:10px;color:var(--mut2);white-space:nowrap;overflow:visible;height:14px}
-.hm-c{display:grid;gap:3px}
-.hm i{display:block;aspect-ratio:1;border-radius:22%;background:rgba(255,255,255,.06)}
-html[data-theme=light] .hm i.l0{background:rgba(60,40,30,.08)}
-.hm i.l1{background:rgba(255,154,77,.32)}.hm i.l2{background:rgba(255,138,85,.55)}.hm i.l3{background:rgba(255,110,80,.8)}.hm i.l4{background:#ff5e62}
-.hm i.fut{background:transparent}
-@media (max-width:759px){.hm-c:nth-child(-n+27),.hm-m:nth-child(-n+27){display:none}.hm-h,.hm-g{grid-template-columns:repeat(26,minmax(0,1fr))}}
-.hm-lg i{width:11px;height:11px;aspect-ratio:auto}
-.hm-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
-.hm-f b{color:var(--txt)}
-.hm-lg{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--mut2)}
 .bsum{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:16px;border-radius:22px;text-align:left;background:var(--card);border:1px solid var(--line)}
 .bs-i{font-size:34px;flex:none}
 .bs-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -1495,31 +1482,6 @@ function renderFilm(){
   }).join('');
 }
 
-/* ---------- 2.87: CALENDARIO DELLE VISIONI ----------
-   Un quadratino per giorno (ultimo anno su iPad e PC, ultimi 6 mesi su iPhone), più intenso quanto più hai guardato.
-   Solo visioni con una data vera (episodi e film). */
-function calVisioni(){
-  const m = {};
-  Object.values(D.series).forEach(sh => { const byId = Object.fromEntries(sh.eps.map(e => [e.i, e]));
-    Object.entries(sh.watched).forEach(([id, ts]) => { if (ts > 1e11){ const k = giornoDi(ts); m[k] = (m[k] || 0) + (byId[id]?.r || sh.runtime || 45); } }); });
-  Object.values(D.movies).forEach(f => { if (f.state === 'seen' && f.seenAt) m[f.seenAt] = (m[f.seenAt] || 0) + (f.runtime || 110); });
-  const t = oggi(), dow = (new Date(t + 'T12:00').getDay() + 6) % 7, start = addDays(t, -dow - 52 * 7);
-  if (!Object.keys(m).some(k => k >= start)) return '';
-  const liv = v => !v ? 0 : v < 60 ? 1 : v < 150 ? 2 : v < 300 ? 3 : 4;
-  const MS = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-  let cols = '', heads = '', attivi = 0, fila = 0, run = 0, ultimi6 = 0;
-  for (let w = 0; w < 53; w++){
-    let c = ''; const w0 = addDays(start, w * 7);
-    heads += `<span class="hm-m">${w0.slice(8) <= '07' ? MS[+w0.slice(5, 7) - 1] : ''}</span>`;
-    for (let d = 0; d < 7; d++){ const k = addDays(w0, d); if (k > t){ c += '<i class="fut"></i>'; continue; }
-      const v = m[k] || 0; if (v){ attivi++; run++; fila = Math.max(fila, run); if (w >= 27) ultimi6++; } else run = 0;
-      c += `<i class="l${liv(v)}" title="${esc(fData(k, false))}${v ? ' · ' + ore(v) : ''}"></i>`; }
-    cols += `<div class="hm-c">${c}</div>`;
-  }
-  return `<div class="box hm fadein"><h4>Calendario delle visioni</h4><div class="hm-wrap"><div class="hm-h">${heads}</div><div class="hm-g">${cols}</div></div>
-    <div class="hm-f"><span class="hm-tx"><b>${attivi}</b> giorni in sala nell'ultimo anno · <b>${fila}</b> di fila al massimo</span><span class="hm-lg">meno <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> più</span></div></div>`;
-}
-
 function renderIo(){
   const ss = Object.values(D.series), ms = Object.values(D.movies);
   let eps = 0, epMin = 0, epYear = 0; const y = String(new Date().getFullYear()); const gen = {};
@@ -1618,7 +1580,6 @@ function renderIo(){
     <div class="cart-sub">${ore(epMin)} di serie · ${ore(fMin)} di cinema</div>
     <div class="cart-row"><div><b>${fmtN(eps)}</b><span>episodi</span></div><div><b>${seen.length}</b><span>film</span></div><div><b>${avg}</b><span>voto medio</span></div><div><b>${epYear + filmYear}</b><span>nel ${y}</span></div></div></div>
   <button class="yearbtn fadein" data-act="year"><span style="font-size:34px">✨</span><span><b>Il mio ${y} in Visto!</b><small>Il riepilogo del tuo anno davanti allo schermo</small></span><span class="ar">›</span></button>
-  ${calVisioni()}
   <div class="iog">
   ${top[0][1] ? `<div class="box"><h4>La classifica dei tuoi generi</h4>${top.map(([g, n], i) => `<div class="gbar" data-act="genre" data-g="${esc(g)}" role="button" style="cursor:pointer"><em style="width:18px;text-align:left;color:${i < 3 ? 'var(--a2)' : 'var(--mut2)'};font-weight:800">${i + 1}</em><span>${esc(g)}${(D.genPref || []).includes(g) ? ' <b style="color:var(--a2);font-size:12px">★</b>' : ''}</span><div class="bar"><i style="width:${n / mx * 100}%;${n ? '' : 'opacity:0'}"></i></div><em>${n}</em><span style="width:24px;text-align:right">${move(g)}</span></div>`).join('')}
     <p class="cap2" style="margin-top:8px;white-space:normal">Tocca un genere per vedere i titoli · le frecce mostrano come cambia la classifica rispetto alla settimana scorsa</p></div>` : ''}
