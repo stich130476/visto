@@ -373,6 +373,19 @@ h2.sec small{color:var(--mut2);font-size:14px;font-weight:600}
 .invito p{color:#b9b2c8!important}.invito .btn.ghost{background:rgba(255,255,255,.08);color:#f5f2fb;border-color:rgba(255,255,255,.12)}.invito .st-k{margin-bottom:4px}
 .inv-y{font:800 76px/1 var(--serif);letter-spacing:-2px;background:linear-gradient(180deg,#fff8e6 20%,#d4a85a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .invito h3{font:700 24px var(--serif);margin-top:6px}.invito p{color:var(--mut);margin:10px 0 4px;line-height:1.45}
+/* 2.86: Oggi senza scorrimenti di lato */
+.nrow.vert{display:grid;gap:10px;overflow:visible;margin:0;padding:0}
+.nrow.vert .ncard{width:auto}
+.og-tutte{display:block;margin:10px auto 0;font-size:14px}
+.og-lnk{margin-left:auto;font-family:inherit;font-size:14px}
+.og-cl .og-up .pimg{width:46px;height:69px}
+.og-cl .og-ut{flex:1}.og-cl .og-ut>b{font:700 16px var(--serif)}
+.og-cl .og-ep{font-weight:600;color:var(--txt);font-size:13px}
+.og-cl .bar{margin-top:7px;height:4px;flex:none}
+.og-cl .qcheck{flex:none}
+.og-fg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+.og-fg .og-f{width:auto}
+@media (min-width:760px){.og-fg{grid-template-columns:repeat(6,1fr)}}
 /* 2.85: Oggi */
 .og-cw,.og-fl{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}
 .og-cw::-webkit-scrollbar,.og-fl::-webkit-scrollbar{display:none}
@@ -981,7 +994,7 @@ html[data-theme=light] .tabbar button.on{background:rgba(255,255,255,.7);box-sha
 
 <script>
 'use strict';
-const VERSIONE = '2.85';
+const VERSIONE = '2.86';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1303,8 +1316,9 @@ function ioNews(){
   if (!items.length) return '';
   return `<div id="ioNews" class="nlist">${items.map(n => `<div class="nwr" data-act="openNews" data-id="${esc(n.id)}" role="button">${poster(n.img, n.t, 'pimg')}<div><small>${esc(n.k)}</small><b>${esc(n.t)}</b><span>${esc(n.d2 || '')}</span></div></div>`).join('')}</div>`;
 }
-function renderNews(){
-  const items = newsAttive();
+function renderNews(og){
+  // 2.86: in Oggi solo le novità vere (le uscite stanno in "In uscita"), in elenco verticale e al massimo 3
+  const tutte = newsAttive(), items = og ? tutte.filter(n => n.kind !== 'soon') : tutte;
   const last = D.lastCheck ? fData(giornoDi(D.lastCheck), false) : null;
   if (!items.length){
     if (!Object.keys(D.series).length && !Object.keys(D.movies).length) return '';
@@ -1316,11 +1330,12 @@ function renderNews(){
     <div class="in"><span class="lab">✨ ${esc(n.k)} di</span><h3>${esc(n.t)}</h3><p>${esc(n.d2)}</p></div>
     <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('');
   if (!rest.length) return `<div class="news">${heroHtml}</div>`;
+  const vedi = og ? rest.slice(0, 3) : rest;
   return `<div class="news fadein">${heroHtml}<div class="news-h"><b><span class="dot"></span>Novità della settimana</b><button data-act="readAll">Segna come lette</button></div>
-    <div class="nrow">${rest.map(n => `<div class="ncard" data-act="openNews" data-id="${esc(n.id)}" role="button">
+    <div class="nrow${og ? ' vert' : ''}">${vedi.map(n => `<div class="ncard" data-act="openNews" data-id="${esc(n.id)}" role="button">
       ${n.img ? `<img src="${esc(n.img)}" alt="" onerror="this.remove()">` : '<div class="ph" style="background:#2a2140"></div>'}
       <div style="min-width:0;padding-right:14px"><div class="k ${n.kind === 'soon' ? 'soon' : ''}">${esc(n.k)}</div><div class="t">${esc(n.t)}</div><div class="d">${esc(n.d2)}</div></div>
-      <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('')}</div></div>`;
+      <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('')}</div>${og && rest.length > 3 ? `<button class="lnk og-tutte" data-act="tab" data-t="io">Tutte le novità (${rest.length}) ›</button>` : ''}</div>`;
 }
 
 /* ---------- 2.85: OGGI ----------
@@ -1339,22 +1354,20 @@ function renderOggi(){
   const usL = Object.values(perGiorno), oggiN = usL.filter(u => u.d === t).length;
   const sera = d.getHours() >= 18 || d.getHours() < 4;
   let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div>`;
-  h += renderNews();
+  h += renderNews(true);
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
-  if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small></h2><div class="og-cw">${corso.slice(0, 12).map(x => { const sh = x.sh, nx = x.next;
-    return `<div class="og-c fadein"><div class="bgb" style="background-image:url('${esc(showImg(sh, 'w185'))}')"></div>
-      <div class="og-p" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh), showName(sh), 'pimg')}</div>
-      <div class="og-i"><div class="tt" data-act="openShow" data-id="${sh.id}" role="button">${esc(showName(sh))}</div>
-        <div class="nx"><b>${epCode(nx)}</b> · ${esc(epT(sh, nx))}</div>
-        <div class="row"><div class="bar"><i style="width:${x.pct}%"></i></div><button class="qcheck" data-act="quick" data-id="${sh.id}" aria-label="Segna visto">${I.check}</button></div></div></div>`; }).join('')}</div>`;
+  if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
+    return `<div class="og-u"><div class="og-up" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}</div>
+      <div class="og-ut" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span><b class="og-ep">${epCode(nx)}</b> · ${esc(epT(sh, nx))}</span><div class="bar"><i style="width:${x.pct}%"></i></div></div>
+      <button class="qcheck" data-act="quick" data-id="${sh.id}" aria-label="Segna visto">${I.check}</button></div>`; }).join('')}</div>`;
   if (usL.length) h += `<h2 class="sec">In uscita <small>prossimi 7 giorni</small></h2><div class="og-us fadein">${usL.slice(0, 10).map(u => `<div class="og-u" data-act="openShow" data-id="${u.sh.id}" role="button">
       <div class="og-g${u.d === t ? ' oggi' : ''}"><b>${u.d === t ? 'Oggi' : u.d === addDays(t, 1) ? 'Domani' : new Date(u.d + 'T12:00').toLocaleDateString('it-IT', {weekday:'short'})}</b><span>${+u.d.slice(8)}</span></div>
       <div class="og-up">${poster(showImg(u.sh, 'w185'), showName(u.sh), 'pimg')}</div>
       <div class="og-ut"><b>${esc(showName(u.sh))}</b><span>${u.l.length > 1 ? `${epCode(u.l[0])}–${u.l[u.l.length - 1].n} · ${u.l.length} episodi` : `${epCode(u.l[0])} · ${esc(epT(u.sh, u.l[0]))}`}</span></div></div>`).join('')}</div>`;
   h += `<div style="margin-top:22px">${tonightCard()}</div>`;
   const todo = Object.values(D.movies).filter(m => m.state === 'todo' && !m.dropped).sort((a, b) => b.added - a.added);
-  if (todo.length) h += `<h2 class="sec">Film in lista <small>${todo.length}</small><button class="lnk" data-act="tab" data-t="film" style="margin-left:auto;font-family:inherit;font-size:14px">Tutti ›</button></h2>
-    <div class="og-fl">${todo.slice(0, 12).map(m => `<button class="og-f fadein" data-act="openMovie" data-id="${m.id}">${poster(movImg(m), m.title)}<div class="cap">${esc(m.title)}</div></button>`).join('')}</div>`;
+  if (todo.length) h += `<h2 class="sec">Film in lista <small>${todo.length}</small>${todo.length > 6 ? '<button class="lnk og-lnk" data-act="tab" data-t="film">Tutti ›</button>' : ''}</h2>
+    <div class="og-fg">${todo.slice(0, 6).map(m => `<button class="og-f fadein" data-act="openMovie" data-id="${m.id}">${poster(movImg(m), m.title)}<div class="cap">${esc(m.title)}</div></button>`).join('')}</div>`;
   return h;
 }
 
