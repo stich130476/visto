@@ -1074,6 +1074,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .cal-x>i{align-self:flex-start;margin-top:3px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .cal-x>i.fin{background:var(--grad);color:#1a1020}.cal-x>i.nuova{background:rgba(110,130,255,.16);color:#6f7dff}
 .cal-r .vst{flex:none;color:#2fae6a}
+.cal-fine{margin:16px 0 0;text-align:center;font-size:13px;color:var(--mut);font-style:italic}
 .cal-firma{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px;font-size:12.5px;color:var(--mut)}
 .cal-firma svg{width:18px;height:18px}.cal-firma small{width:100%;text-align:center;font-size:11px;opacity:.8}
 @media (min-width:1024px){.cal-l{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
@@ -1135,7 +1136,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.96';
+const VERSIONE = '2.97';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1594,7 +1595,7 @@ const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(
    Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
 /* ---------- 2.96: CALENDARIO USCITE (pagina da leggere, stampare o salvare in PDF; il file .ics resta come opzione) ---------- */
 function calendarioPag(){
-  const t = oggi(), fine = addDays(t, 27), per = {};
+  const t = oggi(), fine = addDays(t, 55), per = {}; // 2.97: 8 settimane, come il file .ics
   Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
     sh.eps.forEach(e => { if (e.d && e.d >= t && e.d <= fine) (per[e.d] = per[e.d] || []).push({sh, e}); }); });
   const giorni = Object.keys(per).sort(), tutti = giorni.flatMap(d => per[d]);
@@ -1603,12 +1604,13 @@ function calendarioPag(){
   const riep = [plur(tutti.length, 'episodio', 'episodi'), plur(nSerie, 'serie', 'serie'), nFin ? plur(nFin, 'finale', 'finali') : '', nNuove ? plur(nNuove, 'nuova stagione', 'nuove stagioni') : ''].filter(Boolean).join(' · ');
   const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(({sh, e}) =>
       `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div class="cal-x"><b>${esc(showName(sh))}</b><span><em>${epCode(e)}</em> · ${esc(epT(sh, e))}</span>${epTag(sh, e)}</div>${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`).join('')}</div></div>`).join('')
-    : '<div class="news-ok">Nessuna uscita nelle prossime 4 settimane</div>';
+    : '<div class="news-ok">Nessuna uscita annunciata nelle prossime 8 settimane</div>';
+  const dopo = giorni.length && giorni.at(-1) < fine ? `<div class="cal-fine">Nessun'altra uscita annunciata fino al ${dd(fine, {day:'numeric', month:'long'})}</div>` : '';
   UI.open = {type:'cal'};
   openSheet(`<div class="pad cal" style="padding-top:58px"><div class="cal-hero"><div class="cal-logo">${I.logo}<span>Visto!</span></div><h1 class="big">Calendario uscite</h1>
     <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div></div>
     <div class="cal-az"><button class="btn" data-act="calStampa">🖨️ Salva PDF / Stampa</button><button class="btn ghost" data-act="calIcs">📅 Aggiungi al calendario</button></div>
-    <div class="cal-l">${corpo}</div><div class="cal-firma">${I.logo}<span><b>Visto!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`);
+    <div class="cal-l">${corpo}</div>${dopo}<div class="cal-firma">${I.logo}<span><b>Visto!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`);
 }
 function calendarioIcs(){
   const t = oggi(), fine = addDays(t, 60), ev = [];
