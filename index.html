@@ -1047,6 +1047,37 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .usc-r .vst{flex:none;color:#2fae6a;font-size:13px}
 @media (min-width:760px){.usc{grid-template-columns:repeat(2,minmax(0,1fr))}.usc.one{grid-template-columns:1fr}}
 @media (min-width:1024px){.usc{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}.usc.one{grid-template-columns:1fr}.usc-c:hover{border-color:rgba(255,154,77,.45)}}
+/* 2.96: calendario uscite */
+.cal-az{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
+.cal-az .btn{margin:0}
+.cal-l{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}.cal-g{min-width:0}
+.cal-g{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px;break-inside:avoid}
+.cal-g.oggi{border-color:rgba(255,138,85,.6)}
+.cal-g h3{font:700 17px var(--serif);margin:0 0 8px}.cal-g.oggi h3{color:#ff8a55}
+.cal-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer;min-width:0}
+.cal-r:first-of-type{border-top:0}
+.cal-r>b{flex:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-r span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cal-r>i{font-style:normal;flex:none;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.cal-r>i.fin{background:var(--grad);color:#1a1020}.cal-r>i.nuova{background:rgba(110,130,255,.16);color:#6f7dff}
+.cal-r .vst{flex:none;color:#2fae6a}
+.cal-firma{display:none}
+@media (min-width:1024px){.cal-l{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media print{
+  @page{margin:14mm}
+  body.stampa>*:not(#sheet),body.stampa::before,body.stampa::after,html.stampa::before{display:none!important}
+  html:has(body.stampa),body.stampa{height:auto!important;min-height:0!important;background:#fff!important}
+  body.stampa{background:#fff!important;overflow:visible!important}
+  body.stampa #sheet{position:static!important;height:auto!important;min-height:0!important;transform:none!important;visibility:visible!important;overflow:visible!important;background:#fff!important;left:0!important}
+  body.stampa #sheet .inner{max-width:none!important;padding:0!important}
+  body.stampa .cal{padding-top:0!important;color:#111}
+  body.stampa .cal-az,body.stampa #closeBtn{display:none!important}
+  body.stampa .cal-l{grid-template-columns:repeat(2,1fr);gap:10px}
+  body.stampa .cal-g{background:#fff;border:1px solid #ddd;box-shadow:none}
+  body.stampa .cal-r span{color:#555}
+  body.stampa .cal-firma{display:block;margin-top:14px;font-size:11px;color:#888;text-align:right}
+  body.stampa *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -1086,7 +1117,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.95';
+const VERSIONE = '2.96';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1543,6 +1574,21 @@ const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(
 
 /* ---------- 2.89: USCITE NEL CALENDARIO DELL'IPHONE ----------
    Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
+/* ---------- 2.96: CALENDARIO USCITE (pagina da leggere, stampare o salvare in PDF; il file .ics resta come opzione) ---------- */
+function calendarioPag(){
+  const t = oggi(), fine = addDays(t, 27), per = {};
+  Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
+    sh.eps.forEach(e => { if (e.d && e.d >= t && e.d <= fine) (per[e.d] = per[e.d] || []).push({sh, e}); }); });
+  const giorni = Object.keys(per).sort();
+  const dl = d => { const x = new Date(d + 'T12:00').toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long'}); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><h3>${d === t ? 'Oggi · ' : d === addDays(t, 1) ? 'Domani · ' : ''}${dl(d)}</h3>${per[d].map(({sh, e}) =>
+      `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span>${epCode(e)} · ${esc(epT(sh, e))}</span>${epTag(sh, e)}${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`).join('')}</div>`).join('')
+    : '<div class="news-ok">Nessuna uscita nelle prossime 4 settimane</div>';
+  UI.open = {type:'cal'};
+  openSheet(`<div class="pad cal" style="padding-top:58px"><h1 class="big" style="margin-bottom:4px">Calendario uscite</h1><div class="sub">Le tue serie · da ${fData(t, false)} a ${fData(fine, false)}</div>
+    <div class="cal-az"><button class="btn" data-act="calStampa">🖨️ Salva PDF / Stampa</button><button class="btn ghost" data-act="calIcs">📅 Aggiungi al calendario</button></div>
+    <div class="cal-l">${corpo}</div><div class="cal-firma">Visto! · Stefano Fasolato 🖤💙</div></div>`);
+}
 function calendarioIcs(){
   const t = oggi(), fine = addDays(t, 60), ev = [];
   Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
@@ -1592,7 +1638,7 @@ function renderSerie(){
   const by = k => all.filter(x => x.st === k).sort((a, b) => Math.max(b.sh.added || 0, b.sh.lastW || 0) - Math.max(a.sh.added || 0, a.sh.lastW || 0));
   const corso = by('corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   const totLeft = corso.reduce((a, x) => a + x.left, 0);
-  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + (() => { const U = uscSettimana(all, 'serie'); return U.n ? `<h2 class="sec" id="uscSett">Uscite della settimana <small>${U.n}</small><button class="lnk og-lnk" data-act="calIcs">📅 Calendario</button></h2><div class="usc fadein">${U.html}</div>` : ''; })();
+  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + (() => { const U = uscSettimana(all, 'serie'); return U.n ? `<h2 class="sec" id="uscSett">Uscite della settimana <small>${U.n}</small><button class="lnk og-lnk" data-act="calPag">📅 Calendario</button></h2><div class="usc fadein">${U.html}</div>` : ''; })();
   // Le serie divise in sezioni, come i film: si vede una sezione alla volta
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
@@ -3428,6 +3474,8 @@ const A = {
   maraModal(d){ maraModal(+d.id); },
   maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
   calIcs(){ calendarioIcs(); },
+  calPag(){ calendarioPag(); },
+  calStampa(){ document.body.classList.add('stampa'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('stampa'), 500); }, 80); },
   uscSett(){ UI.tab = 'serie'; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
   segnaLink(d){ $('#modal').classList.remove('open'); A.quick({id:d.id}, document.body); },
   bacheca(){ UI.open = {type:'bacheca'}; openSheet(`<div class="pad" style="padding-top:58px"><h1 class="big" style="margin-bottom:4px">Bacheca</h1><div class="sub">Traguardi, sfide e medaglie</div>${UI.bacheca || ''}</div>`); requestAnimationFrame(() => document.querySelectorAll('#sheet .tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); })); },
