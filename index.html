@@ -1048,34 +1048,52 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 @media (min-width:760px){.usc{grid-template-columns:repeat(2,minmax(0,1fr))}.usc.one{grid-template-columns:1fr}}
 @media (min-width:1024px){.usc{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}.usc.one{grid-template-columns:1fr}.usc-c:hover{border-color:rgba(255,154,77,.45)}}
 /* 2.96: calendario uscite */
+.cal-hero{position:relative}
+.cal-logo{display:flex;align-items:center;gap:8px;font:800 22px var(--serif);letter-spacing:-.3px;margin-bottom:6px}
+.cal-logo svg{width:28px;height:28px}
+.cal-logo span{background:linear-gradient(100deg,#d9a441,#ff7a4d 55%,#ff5e62);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cal-hero h1.big{margin-bottom:4px}
 .cal-az{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
 .cal-az .btn{margin:0}
-.cal-l{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}.cal-g{min-width:0}
-.cal-g{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px;break-inside:avoid}
-.cal-g.oggi{border-color:rgba(255,138,85,.6)}
-.cal-g h3{font:700 17px var(--serif);margin:0 0 8px}.cal-g.oggi h3{color:#ff8a55}
-.cal-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer;min-width:0}
-.cal-r:first-of-type{border-top:0}
-.cal-r>b{flex:none;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-r span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.cal-r>i{font-style:normal;flex:none;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
-.cal-r>i.fin{background:var(--grad);color:#1a1020}.cal-r>i.nuova{background:rgba(110,130,255,.16);color:#6f7dff}
+.cal-l{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
+.cal-g{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;min-width:0;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px 12px 10px;break-inside:avoid;page-break-inside:avoid}
+.cal-g.oggi{border-color:rgba(255,138,85,.6);background:linear-gradient(135deg,rgba(255,154,77,.10),transparent 60%),var(--card)}
+.cal-d{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0;border-right:1px solid var(--line);line-height:1.05}
+.cal-d b{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--mut);font-weight:800}
+.cal-d span{font:800 30px var(--serif);margin:3px 0 1px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cal-d small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.cal-g.oggi .cal-d b{color:#ff8a55}
+.cal-e{min-width:0;display:flex;flex-direction:column}
+.cal-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;min-width:0}
+.cal-r:first-child{border-top:0;padding-top:2px}
+.cal-r .pimg{width:34px;height:50px;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.cal-x{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.cal-x b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-x span{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-x em{font-style:normal;font-weight:800;color:var(--txt)}
+.cal-x>i{align-self:flex-start;margin-top:3px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.cal-x>i.fin{background:var(--grad);color:#1a1020}.cal-x>i.nuova{background:rgba(110,130,255,.16);color:#6f7dff}
 .cal-r .vst{flex:none;color:#2fae6a}
-.cal-firma{display:none}
+.cal-firma{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px;font-size:12.5px;color:var(--mut)}
+.cal-firma svg{width:18px;height:18px}.cal-firma small{width:100%;text-align:center;font-size:11px;opacity:.8}
 @media (min-width:1024px){.cal-l{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 @media print{
-  @page{margin:14mm}
-  body.stampa>*:not(#sheet),body.stampa::before,body.stampa::after,html.stampa::before{display:none!important}
-  html:has(body.stampa),body.stampa{height:auto!important;min-height:0!important;background:#fff!important}
-  body.stampa{background:#fff!important;overflow:visible!important}
+  @page{margin:12mm}
+  body.stampa>*:not(#sheet),body.stampa::before,body.stampa::after{display:none!important}
+  html:has(body.stampa),body.stampa{height:auto!important;min-height:0!important;background:#fff!important;overflow:visible!important}
   body.stampa #sheet{position:static!important;height:auto!important;min-height:0!important;transform:none!important;visibility:visible!important;overflow:visible!important;background:#fff!important;left:0!important}
   body.stampa #sheet .inner{max-width:none!important;padding:0!important}
   body.stampa .cal{padding-top:0!important;color:#111}
+  body.stampa .cal-hero{padding-bottom:10px;margin-bottom:4px;border-bottom:2px solid #f0c9a6}
   body.stampa .cal-az,body.stampa #closeBtn{display:none!important}
-  body.stampa .cal-l{grid-template-columns:repeat(2,1fr);gap:10px}
-  body.stampa .cal-g{background:#fff;border:1px solid #ddd;box-shadow:none}
-  body.stampa .cal-r span{color:#555}
-  body.stampa .cal-firma{display:block;margin-top:14px;font-size:11px;color:#888;text-align:right}
+  body.stampa .cal-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  body.stampa .cal-g{background:#fff;border:1px solid #e4dcd2;box-shadow:none}
+  body.stampa .cal-g.oggi{background:#fff7f0}
+  body.stampa .cal-x span,body.stampa .cal-d b,body.stampa .cal-d small{color:#666}
+  body.stampa .cal-firma{color:#999;margin-top:16px}
+  body.stampa .cal-d span,body.stampa .cal-logo span{background:none!important;-webkit-text-fill-color:#e8743b;color:#e8743b!important}
+  body.stampa .cal-logo svg,body.stampa .cal-firma svg{display:none}
+  body.stampa .cal-x>i.fin{background:#ff8a55!important}
   body.stampa *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important}
 }
 </style>
@@ -1579,15 +1597,18 @@ function calendarioPag(){
   const t = oggi(), fine = addDays(t, 27), per = {};
   Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
     sh.eps.forEach(e => { if (e.d && e.d >= t && e.d <= fine) (per[e.d] = per[e.d] || []).push({sh, e}); }); });
-  const giorni = Object.keys(per).sort();
-  const dl = d => { const x = new Date(d + 'T12:00').toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long'}); return x.charAt(0).toUpperCase() + x.slice(1); };
-  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><h3>${d === t ? 'Oggi · ' : d === addDays(t, 1) ? 'Domani · ' : ''}${dl(d)}</h3>${per[d].map(({sh, e}) =>
-      `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span>${epCode(e)} · ${esc(epT(sh, e))}</span>${epTag(sh, e)}${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`).join('')}</div>`).join('')
+  const giorni = Object.keys(per).sort(), tutti = giorni.flatMap(d => per[d]);
+  const nSerie = new Set(tutti.map(x => x.sh.id)).size, nFin = tutti.filter(x => /Finale/.test(epTag(x.sh, x.e))).length, nNuove = tutti.filter(x => x.e.n === 1).length;
+  const dd = (d, o) => new Date(d + 'T12:00').toLocaleDateString('it-IT', o);
+  const riep = [plur(tutti.length, 'episodio', 'episodi'), plur(nSerie, 'serie', 'serie'), nFin ? plur(nFin, 'finale', 'finali') : '', nNuove ? plur(nNuove, 'nuova stagione', 'nuove stagioni') : ''].filter(Boolean).join(' · ');
+  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(({sh, e}) =>
+      `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div class="cal-x"><b>${esc(showName(sh))}</b><span><em>${epCode(e)}</em> · ${esc(epT(sh, e))}</span>${epTag(sh, e)}</div>${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`).join('')}</div></div>`).join('')
     : '<div class="news-ok">Nessuna uscita nelle prossime 4 settimane</div>';
   UI.open = {type:'cal'};
-  openSheet(`<div class="pad cal" style="padding-top:58px"><h1 class="big" style="margin-bottom:4px">Calendario uscite</h1><div class="sub">Le tue serie · da ${fData(t, false)} a ${fData(fine, false)}</div>
+  openSheet(`<div class="pad cal" style="padding-top:58px"><div class="cal-hero"><div class="cal-logo">${I.logo}<span>Visto!</span></div><h1 class="big">Calendario uscite</h1>
+    <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div></div>
     <div class="cal-az"><button class="btn" data-act="calStampa">🖨️ Salva PDF / Stampa</button><button class="btn ghost" data-act="calIcs">📅 Aggiungi al calendario</button></div>
-    <div class="cal-l">${corpo}</div><div class="cal-firma">Visto! · Stefano Fasolato 🖤💙</div></div>`);
+    <div class="cal-l">${corpo}</div><div class="cal-firma">${I.logo}<span><b>Visto!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`);
 }
 function calendarioIcs(){
   const t = oggi(), fine = addDays(t, 60), ev = [];
