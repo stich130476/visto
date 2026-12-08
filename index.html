@@ -1028,6 +1028,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
   .mcard2 b{font-size:15px}.mcard2 small{font-size:11.5px}
   .ms small{font-size:11px}
 }
+@media (min-width:1024px){ .og-grid .nrow.vert{grid-template-columns:1fr} .nrow.vert{grid-template-columns:repeat(2,minmax(0,1fr))} }
 </style>
 </head>
 <body>
@@ -1067,7 +1068,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.93';
+const VERSIONE = '2.94';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1382,17 +1383,17 @@ function render(){
 function newsAttive(){
   return D.news.filter(n => !n.read && !(n.kind === 'soon' && n.d && n.d < oggi()))
     .map(n => n.kind === 'soon' && n.d && n.d2 ? Object.assign({}, n, {d2:n.d2.replace(/([Ee]sce) .*$/, `$1 ${fGiorno(n.d)}`)}) : n)
-    .sort((a, b) => (a.kind === 'soon') - (b.kind === 'soon') || (b.d || '').localeCompare(a.d || ''));
+    .sort((a, b) => (a.kind === 'soon') - (b.kind === 'soon') || (a.kind === 'soon' ? (a.d || '').localeCompare(b.d || '') : (b.d || '').localeCompare(a.d || '')))
+    // 2.94: una sola riga per serie o film (l'ultimo episodio uscito, il prossimo in arrivo): se esce l'8 non servono il 6 e il 7
+    .filter((n, i, a) => a.findIndex(x => grpN(x) === grpN(n)) === i);
 }
-// Le novità ancora da leggere, in elenco compatto (pagina Io)
-function ioNews(){
-  const items = newsAttive();
-  if (!items.length) return '';
-  return `<div id="ioNews" class="nlist">${items.map(n => `<div class="nwr" data-act="openNews" data-id="${esc(n.id)}" role="button">${poster(n.img, n.t, 'pimg')}<div><small>${esc(n.k)}</small><b>${esc(n.t)}</b><span>${esc(n.d2 || '')}</span></div></div>`).join('')}</div>`;
-}
-function renderNews(og){
-  // 2.86: in Oggi solo le novità vere (le uscite stanno in "In uscita"), in elenco verticale e al massimo 3
-  const tutte = newsAttive(), items = og ? tutte.filter(n => n.kind !== 'soon') : tutte;
+const grpN = n => n.ref === 'voti' ? 'voti' : `${n.ref}-${n.rid}-${n.kind === 'soon' ? 's' : 'n'}`;
+// letta una novità uscita, sono lette anche quelle più vecchie della stessa serie o film (gli "in arrivo" no: ognuno è un episodio diverso)
+function leggiN(n){ n.read = true; if (n.kind !== 'soon') D.news.forEach(x => { if (x.kind !== 'soon' && grpN(x) === grpN(n)) x.read = true; }); }
+function renderNews(dove){
+  // 2.94: Oggi = tutte le novità uscite (le uscite future stanno in "In uscita"); Serie = solo serie; Film = solo film e voti MYmovies
+  const og = dove === 'oggi', tutte = newsAttive(), items = tutte.filter(n => og ? n.kind !== 'soon' : dove === 'serie' ? n.ref === 'show' : n.ref !== 'show');
+  if (!og && !items.length) return '';
   const last = D.lastCheck ? fData(giornoDi(D.lastCheck), false) : null;
   if (!items.length){
     if (!Object.keys(D.series).length && !Object.keys(D.movies).length) return '';
@@ -1404,12 +1405,12 @@ function renderNews(og){
     <div class="in"><span class="lab">✨ ${esc(n.k)} di</span><h3>${esc(n.t)}</h3><p>${esc(n.d2)}</p></div>
     <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('');
   if (!rest.length) return `<div class="news">${heroHtml}</div>`;
-  const vedi = og ? rest.slice(0, 3) : rest;
-  return `<div class="news fadein">${heroHtml}<div class="news-h"><b><span class="dot"></span>Novità della settimana</b><button data-act="readAll">Segna come lette</button></div>
-    <div class="nrow${og ? ' vert' : ''}">${vedi.map(n => `<div class="ncard" data-act="openNews" data-id="${esc(n.id)}" role="button">
+  const vedi = rest;
+  return `<div class="news fadein">${heroHtml}<div class="news-h"><b><span class="dot"></span>${og ? 'Novità della settimana' : dove === 'serie' ? 'Novità delle serie' : 'Novità dei film'}</b><button data-act="readAll" data-w="${dove}">Segna come lette</button></div>
+    <div class="nrow vert">${vedi.map(n => `<div class="ncard" data-act="openNews" data-id="${esc(n.id)}" role="button">
       ${n.img ? `<img src="${esc(n.img)}" alt="" onerror="this.remove()">` : '<div class="ph" style="background:#2a2140"></div>'}
       <div style="min-width:0;padding-right:14px"><div class="k ${n.kind === 'soon' ? 'soon' : ''}">${esc(n.k)}</div><div class="t">${esc(n.t)}</div><div class="d">${esc(n.d2)}</div></div>
-      <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('')}</div>${og && rest.length > 3 ? `<button class="lnk og-tutte" data-act="tab" data-t="io">Tutte le novità (${rest.length}) ›</button>` : ''}</div>`;
+      <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('')}</div></div>`;
 }
 
 /* ---------- 2.85: OGGI ----------
@@ -1428,7 +1429,7 @@ function renderOggi(){
   const usL = Object.values(perGiorno), oggiN = usL.filter(u => u.d === t).length;
   const sera = d.getHours() >= 18 || d.getHours() < 4;
   let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div>`;
-  h += '<div class="og-grid"><div class="og-col">' + renderNews(true);
+  h += '<div class="og-grid"><div class="og-col">' + renderNews('oggi');
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
     return `<div class="og-u"><div class="og-up" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}</div>
@@ -1547,7 +1548,7 @@ function renderSerie(){
   const by = k => all.filter(x => x.st === k).sort((a, b) => Math.max(b.sh.added || 0, b.sh.lastW || 0) - Math.max(a.sh.added || 0, a.sh.lastW || 0));
   const corso = by('corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   const totLeft = corso.reduce((a, x) => a + x.left, 0);
-  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>`;
+  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + renderNews('serie');
   // Le serie divise in sezioni, come i film: si vede una sezione alla volta
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
@@ -1601,6 +1602,7 @@ function renderFilm(){
   const seen = all.filter(m => m.state === 'seen' && !m.dropped).sort((a, b) => (b.seenAt || '').localeCompare(a.seenAt || '') || b.added - a.added);
   let h = `<h1 class="big">Film</h1>`;
   if (!C.tmdb) h += `<div class="box fadein" style="border-color:rgba(255,154,77,.4)"><h4>Un passo prima di iniziare</h4><p class="plot">Per cercare i film con locandine, trame in italiano e "dove vederlo" serve una chiave gratuita di TMDB. Si fa una volta sola, ci vogliono due minuti.</p><div class="acts"><button class="btn small" data-act="tab" data-t="io">Imposta la chiave</button></div></div>`;
+  h += renderNews('film');
   h += `<div class="seg"><button class="${UI.filmSeg === 'todo' ? 'on' : ''}" data-act="filmSeg" data-s="todo">Da vedere<span>${todo.length}</span></button><button class="${UI.filmSeg === 'seen' ? 'on' : ''}" data-act="filmSeg" data-s="seen">Visti<span>${seen.length}</span></button>${boc.length ? `<button class="${UI.filmSeg === 'boc' ? 'on' : ''}" data-act="filmSeg" data-s="boc">👎 Bocciati<span>${boc.length}</span></button>` : ''}</div>`;
   if (UI.filmSeg === 'todo'){
     if (!todo.length) return h + `<div class="empty fadein"><div class="ic">🍿</div><h3>La tua lista è vuota</h3><p>Aggiungi i film che vuoi vedere prima o poi. Ti avviso io quando escono.</p><button class="btn" data-act="search">${I.search}Cerca un film</button></div>` + recRow('movies');
@@ -1752,7 +1754,6 @@ function renderIo(){
     <div class="set"><div class="l"><b>Intro all'avvio</b><small>Il collage di locandine quando apri l'app</small></div><button class="sw ${C.intro ? 'on' : ''}" data-act="toggleIntro" aria-label="Intro"></button></div>
     <div class="set"><div class="l"><b>Modalità archivio</b><small>Attivala mentre inserisci serie e film visti in passato: non falseranno le statistiche di oggi</small></div><button class="sw ${C.archivio ? 'on' : ''}" data-act="toggleArch" aria-label="Archivio"></button></div>
     <div class="set"><div class="l"><b>Novità</b><small>${D.lastCheck ? 'Ultimo controllo ' + new Date(D.lastCheck).toLocaleString('it-IT', {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Mai controllato'} · automatico ogni settimana</small></div><button class="btn small ghost" data-act="checkNews">Controlla</button></div>
-    ${ioNews()}
     <div class="set"><div class="l"><b>Voti MYmovies</b><small>${UI.mmBusy ? `<span class="mmrun">Cerco su MYmovies…</span> ${UI.mmBusy === 'tutti' ? 'può servire qualche minuto' : 'un titolo solo'}` : UI.mmPerm ? '<span style="color:var(--a2)">La chiave GitHub non può avviare la ricerca: manca il permesso «Actions»</span>' : `Ogni notte alle 5:40${C.mmUlt ? ' · ultima ricerca ' + new Date(C.mmUlt).toLocaleString('it-IT', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''}`}${D.news.some(x => x.ref === 'voti') ? '<br><span class="vult" data-act="votiUlt" role="button">Rivedi gli ultimi voti arrivati ›</span>' : ''}</small></div><button class="btn small ghost ${UI.mmBusy ? 'mmb' : ''}" data-act="cercaVoti" ${UI.mmBusy ? 'disabled' : ''}>${UI.mmBusy ? '<i class="mmsp"></i>' : '⭐ Cerca adesso'}</button></div>
   </div>
   <div class="box"><h4>Chiave TMDB (film e trame in italiano)</h4>
@@ -3479,12 +3480,12 @@ const A = {
   openNews(d, el, ev){
     if (ev.target.closest('.x')) return;
     const n = D.news.find(x => x.id === d.id); if (!n) return;
-    n.read = true; save();
+    leggiN(n); save();
     if (n.ref === 'voti'){ render(); return votiModal(n); }
     if (n.ref === 'show' && D.series[n.rid]) showSheet(n.rid); else if (n.ref === 'movie' && D.movies[n.rid]) movieSheet(n.rid); else render();
   },
-  dismiss(d){ const n = D.news.find(x => x.id === d.id); if (n) n.read = true; save(); render(); },
-  readAll(){ D.news.forEach(n => n.read = true); save(); render(); },
+  dismiss(d){ const n = D.news.find(x => x.id === d.id); if (n) leggiN(n); save(); render(); },
+  readAll(d){ const ok = n => !d.w || (d.w === 'oggi' ? n.kind !== 'soon' : d.w === 'serie' ? n.ref === 'show' : n.ref !== 'show'); D.news.forEach(n => { if (ok(n)) n.read = true; }); save(); render(); },
   checkNews(){ checkNews(true); },
   cercaVoti(){ ricercaVoti(''); },
   cercaVoto(d){ ricercaVoti(d.k); },
