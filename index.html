@@ -1112,6 +1112,13 @@ a.cal-r{color:inherit;text-decoration:none}
 .cal-x>i.gig{background:rgba(120,90,200,.16);color:#7457c9}
 .cal-nota{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--card2);font-size:13px;color:var(--mut)}
 @media print{ body.stampa .cal-nota{display:none} body.stampa .cal-leg{color:#666} }
+/* 2.99: pulsante Calendario in Oggi */
+.og-calb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px;padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:700 14.5px inherit;cursor:pointer;text-align:left}
+.og-calb>span{font-size:18px}
+.og-calb small{font-weight:500;font-size:12px;color:var(--mut)}
+.og-calb:active{transform:scale(.98)}
+@media (min-width:1024px){.og-calb{display:inline-flex;margin-top:14px}.og-calb:hover{border-color:rgba(255,154,77,.5)}}
+.cal-nota.piano{background:none;padding:6px 0 0;font-size:12px}
 </style>
 </head>
 <body>
@@ -1151,7 +1158,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '2.98';
+const VERSIONE = '2.99';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1541,7 +1548,7 @@ function renderOggi(){
   const perGiorno = {}; usc.forEach(u => { const k = u.e.d + '|' + u.sh.id; (perGiorno[k] = perGiorno[k] || {sh:u.sh, d:u.e.d, l:[]}).l.push(u.e); });
   const usL = Object.values(perGiorno), oggiN = usL.filter(u => u.d === t).length;
   const sera = d.getHours() >= 18 || d.getHours() < 4;
-  let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div>`;
+  let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div><button class="og-calb" data-act="calPag"><span>📅</span>Calendario uscite<small>serie · film · musica · concerti</small></button>`;
   h += '<div class="og-grid"><div class="og-col">' + ultimeOre(all);
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
@@ -1610,17 +1617,37 @@ const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(
    Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
 /* ---------- 2.96: CALENDARIO USCITE (pagina da leggere, stampare o salvare in PDF; il file .ics resta come opzione) ---------- */
 function calendarioPag(){ UI.open = {type:'cal'}; calDisegna(); calMusica(); }
-// 2.98: musica e concerti da OutLoud (repository outloud-dati, stesso utente GitHub); letti al massimo ogni 30 minuti
+// 2.99: musica e concerti da OutLoud. Chi può leggere outloud-dati (il PC) li legge e ne salva una copia compatta in visto-dati/musica.json;
+// iPhone e iPad, se il loro token non arriva a OutLoud, leggono quella copia con il token che hanno già.
 async function calMusica(){
   if (UI.mus && Date.now() - UI.mus.at < 18e5) return;
-  if (!C.ghToken || !C.ghUser || (C.ghRepo || 'visto-dati') !== 'visto-dati'){ UI.mus = {at:Date.now()}; return; } // solo il Visto! di Stefano (gli altri non hanno OutLoud)
+  if (!C.ghToken || !C.ghUser || (C.ghRepo || 'visto-dati') !== 'visto-dati'){ UI.mus = {at:Date.now()}; return; } // solo il Visto! di Stefano
   UI.mus = {at:Date.now(), wait:true};
-  const g = f => fetch(`https://api.github.com/repos/${encodeURIComponent(C.ghUser)}/outloud-dati/contents/${f}`, {headers:{Authorization:'Bearer ' + C.ghToken, Accept:'application/vnd.github.raw'}, cache:'no-store'})
-    .then(r => { if (!r.ok) throw new Error(r.status === 404 || r.status === 403 ? 'permesso' : 'GitHub ' + r.status); return r.json(); });
+  const t = oggi(), raw = {Authorization:'Bearer ' + C.ghToken, Accept:'application/vnd.github.raw'};
+  const g = f => fetch(`https://api.github.com/repos/${encodeURIComponent(C.ghUser)}/outloud-dati/contents/${f}`, {headers:raw, cache:'no-store'})
+    .then(r => { if (!r.ok) throw new Error('permesso'); return r.json(); });
   try {
     const [dat, dis, con] = await Promise.all([g('data.json'), g('discografie.json'), g('concerti.json')]);
-    UI.mus = {at:Date.now(), art:dat.artists || {}, del:dat.del || {}, dis:dis.a || {}, con:con.ev || []};
-  } catch(e){ UI.mus = {at:Date.now(), err:e.message}; }
+    const art = dat.artists || {}, del = dat.del || {}, TIPO = {Album:'Album', Single:'Singolo', EP:'EP'}, rel = [];
+    Object.entries(dis.a || {}).forEach(([mb, rr]) => { const ar = art[mb]; if (!ar) return;
+      rr.forEach(r => { const sec = r[4] || []; if (!/^\d{4}-\d\d-\d\d$/.test(r[2] || '') || r[2] < t || !TIPO[r[3]] || sec.some(x => x !== 'Compilation') || del['b:' + r[0]]) return;
+        rel.push({d:r[2], n:ar.name, p:!!ar.prio, t:r[1], k:sec.includes('Compilation') ? 'Raccolta' : TIPO[r[3]], id:r[0]}); }); });
+    const cc = (con.ev || []).filter(c => !del['g:' + c.id] && c.data >= t).map(c => ({id:c.id, nomi:c.nomi, prio:!!c.prio, 'città':c['città'], luogo:c.luogo, data:c.data, ora:c.ora, km:c.km, url:c.url}));
+    UI.mus = {at:Date.now(), rel, con:cc};
+    const copia = JSON.stringify({v:1, agg:Date.now(), rel, con:cc});
+    if (firma(copia.replace(/"agg":\d+,/, '')) !== C.musFirma) try { // la copia si riscrive solo se è cambiato qualcosa
+      let sha; const h0 = await fetch(ghBase() + 'musica.json?t=' + Date.now(), {headers:ghH(), cache:'no-store'}); if (h0.ok) sha = (await h0.json()).sha;
+      const body = {message:'Visto: copia musica e concerti da OutLoud', content:b64e(copia)}; if (sha) body.sha = sha;
+      const w = await fetch(ghBase() + 'musica.json', {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, ghH()), body:JSON.stringify(body)});
+      if (w.ok){ C.musFirma = firma(copia.replace(/"agg":\d+,/, '')); saveCfg(); }
+    } catch(e){}
+  } catch(e){
+    try {
+      const r = await fetch(ghBase() + 'musica.json?t=' + Date.now(), {headers:raw, cache:'no-store'});
+      if (!r.ok) throw 0;
+      const j = await r.json(); UI.mus = {at:Date.now(), rel:(j.rel || []).filter(x => x.d >= t), con:(j.con || []).filter(c => c.data >= t), copia:j.agg};
+    } catch(e2){ UI.mus = {at:Date.now(), err:'copia'}; }
+  }
   if (UI.open?.type === 'cal' && $('#sheet').classList.contains('open')) calDisegna(true);
 }
 function calDisegna(keep){
@@ -1631,11 +1658,8 @@ function calDisegna(keep){
   // 🎬 film della lista: al cinema e in streaming
   Object.values(D.movies).forEach(m => { if (m.state !== 'todo' || m.dropped) return; add(m.rel, {k:1, m, w:'cine'}); if (m.digital && m.digital !== m.rel) add(m.digital, {k:1, m, w:'strm'}); });
   // 🎵 uscite ufficiali (album, singoli, EP, raccolte: niente live, remix o bootleg) e 🎤 concerti, come in OutLoud
-  const TIPO = {Album:'Album', Single:'Singolo', EP:'EP'};
-  if (M.dis) Object.entries(M.dis).forEach(([mb, rr]) => { const ar = M.art[mb]; if (!ar) return;
-    rr.forEach(r => { const sec = r[4] || []; if (!/^\d{4}-\d\d-\d\d$/.test(r[2] || '') || !TIPO[r[3]] || sec.some(x => x !== 'Compilation') || M.del['b:' + r[0]]) return;
-      add(r[2], {k:2, ar, r, tipo:sec.includes('Compilation') ? 'Raccolta' : TIPO[r[3]]}); }); });
-  if (M.con) M.con.forEach(c => { if (!M.del['g:' + c.id]) add(c.data, {k:3, c}); });
+  (M.rel || []).forEach(r => add(r.d, {k:2, r}));
+  (M.con || []).forEach(c => add(c.data, {k:3, c}));
   const giorni = Object.keys(per).sort(), tutti = giorni.flatMap(d => per[d].sort((a, b) => a.k - b.k));
   const cnt = k => tutti.filter(x => x.k === k).length, ser = tutti.filter(x => !x.k);
   const nFin = ser.filter(x => /Finale/.test(epTag(x.sh, x.e))).length;
@@ -1645,14 +1669,15 @@ function calDisegna(keep){
   const riga = x => {
     if (x.k === 0){ const {sh, e} = x; return `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div class="cal-x"><b>${esc(showName(sh))}</b><span><em>${epCode(e)}</em> · ${esc(epT(sh, e))}</span>${epTag(sh, e)}</div>${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`; }
     if (x.k === 1){ const m = x.m; return `<div class="cal-r" data-act="openMovie" data-id="${m.id}" role="button">${poster(movImg(m), m.title, 'pimg')}<div class="cal-x"><b>${esc(m.title)}</b><span>${esc([m.year, x.w === 'strm' && platOf(m) ? 'su ' + platOf(m) : ''].filter(Boolean).join(' · ') || 'dalla tua lista')}</span><i class="${x.w}">${x.w === 'cine' ? '🎬 Al cinema' : '▶️ In streaming'}</i></div></div>`; }
-    if (x.k === 2){ const {ar, r} = x; return `<a class="cal-r" href="https://stich130476.github.io/outloud/" target="_blank" rel="noopener"><span class="cal-cov"><img src="https://coverartarchive.org/release-group/${esc(r[0])}/front-250" alt="" loading="lazy" onerror="this.remove()"><i>🎵</i></span><div class="cal-x"><b>${esc(ar.name)}${star(ar.prio)}</b><span><em>${x.tipo}</em> · ${esc(r[1])}</span><i class="mus">🎵 ${x.tipo === 'Album' ? 'Nuovo album' : x.tipo === 'Singolo' ? 'Nuovo singolo' : x.tipo === 'EP' ? 'Nuovo EP' : 'Nuova raccolta'}</i></div></a>`; }
+    if (x.k === 2){ const r = x.r; return `<a class="cal-r" href="https://stich130476.github.io/outloud/" target="_blank" rel="noopener"><span class="cal-cov"><img src="https://coverartarchive.org/release-group/${esc(r.id)}/front-250" alt="" loading="lazy" onerror="this.remove()"><i>🎵</i></span><div class="cal-x"><b>${esc(r.n)}${star(r.p)}</b><span><em>${r.k}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${r.k === 'Album' ? 'Nuovo album' : r.k === 'Singolo' ? 'Nuovo singolo' : r.k === 'EP' ? 'Nuovo EP' : 'Nuova raccolta'}</i></div></a>`; }
     const c = x.c; return `<a class="cal-r" href="${esc(c.url || 'https://stich130476.github.io/outloud/')}" target="_blank" rel="noopener"><span class="cal-cov gig"><i>🎤</i></span><div class="cal-x"><b>${esc(c.nomi)}${star(c.prio)}</b><span><em>${esc(c['città'] || '')}</em>${c.luogo ? ' · ' + esc(c.luogo) : ''}${c.ora ? ' · ore ' + esc(c.ora) : ''}</span><i class="gig">🎤 Concerto${c.km ? ' · ' + c.km + ' km' : ''}</i></div></a>`;
   };
   const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(riga).join('')}</div></div>`).join('')
     : '<div class="news-ok">Nessuna uscita annunciata nelle prossime 8 settimane</div>';
   const dopo = giorni.length && giorni.at(-1) < fine ? `<div class="cal-fine">Nessun'altra uscita annunciata fino al ${dd(fine, {day:'numeric', month:'long'})}</div>` : '';
   const musNota = M.wait ? '<div class="cal-nota">🎵 Cerco le uscite e i concerti di OutLoud…</div>'
-    : M.err ? `<div class="cal-nota">🎵 Musica e concerti di OutLoud non disponibili: ${M.err === 'permesso' || M.err === 'token' ? 'il token GitHub di Visto! su questo dispositivo deve poter leggere anche <b>outloud-dati</b>' : esc(M.err)}. <button class="lnk" data-act="calMusRiprova">Riprova</button></div>` : '';
+    : M.err ? '<div class="cal-nota">🎵 Musica e concerti di OutLoud arriveranno qui dopo che avrai aperto il Calendario una volta dal PC. <button class="lnk" data-act="calMusRiprova">Riprova</button></div>'
+    : M.copia ? `<div class="cal-nota piano">🎵 Musica e concerti di OutLoud aggiornati dal PC ${new Date(M.copia).toLocaleDateString('it-IT', {day:'numeric', month:'short'})}</div>` : '';
   openSheet(`<div class="pad cal" style="padding-top:58px"><div class="cal-hero"><div class="cal-logo">${I.logo}<span>Visto!</span></div><h1 class="big">Calendario uscite</h1>
     <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div>
     <div class="cal-leg"><span>📺 Serie</span><span>🎬 Cinema</span><span>▶️ Streaming</span><span>🎵 Musica</span><span>🎤 Concerti</span><span><b class="cal-star">★</b> Prioritari</span></div></div>
@@ -1708,7 +1733,7 @@ function renderSerie(){
   const by = k => all.filter(x => x.st === k).sort((a, b) => Math.max(b.sh.added || 0, b.sh.lastW || 0) - Math.max(a.sh.added || 0, a.sh.lastW || 0));
   const corso = by('corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   const totLeft = corso.reduce((a, x) => a + x.left, 0);
-  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + (() => { const U = uscSettimana(all, 'serie'); return U.n ? `<h2 class="sec" id="uscSett">Uscite della settimana <small>${U.n}</small><button class="lnk og-lnk" data-act="calPag">📅 Calendario</button></h2><div class="usc fadein">${U.html}</div>` : ''; })();
+  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + (() => { const U = uscSettimana(all, 'serie'); return U.n ? `<h2 class="sec" id="uscSett">Uscite della settimana <small>${U.n}</small></h2><div class="usc fadein">${U.html}</div>` : ''; })();
   // Le serie divise in sezioni, come i film: si vede una sezione alla volta
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
