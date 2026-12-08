@@ -1119,6 +1119,31 @@ a.cal-r{color:inherit;text-decoration:none}
 .og-calb:active{transform:scale(.98)}
 @media (min-width:1024px){.og-calb{display:inline-flex;margin-top:14px}.og-calb:hover{border-color:rgba(255,154,77,.5)}}
 .cal-nota.piano{background:none;padding:6px 0 0;font-size:12px}
+/* 2.99: calendario più chiaro (mini mesi, settimane, iPad) */
+.cal-leg span{display:inline-flex;align-items:center;gap:6px}
+.cal-leg b:not(.cal-star),.cal-mg i b{display:inline-block;width:8px;height:8px;border-radius:50%}
+.cd-ser{background:#ff8a55}.cd-fil{background:#e0484d}.cd-mus{background:#d9a441}.cd-gig{background:#7457c9}
+.cal-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0 6px}
+.cal-m{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 12px 10px}
+.cal-m h3{margin:0 0 8px 4px;font:700 17px var(--serif);text-transform:capitalize;display:flex;align-items:baseline;gap:6px}
+.cal-m h3 small{font:500 12px inherit;color:var(--mut)}
+.cal-mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-mg em{font-style:normal;font-size:10px;font-weight:800;color:var(--mut);padding-bottom:4px;letter-spacing:.4px}
+.cal-mg span,.cal-mg button{position:relative;height:32px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:13px;border-radius:9px;border:0;background:none;color:var(--txt);font-family:inherit}
+.cal-mg span.fuori{opacity:.3}
+.cal-mg button{cursor:pointer;font-weight:800;background:rgba(255,154,77,.10)}
+.cal-mg button:hover{background:rgba(255,154,77,.22)}
+.cal-mg .oggi{box-shadow:inset 0 0 0 1.5px #ff8a55;color:#ff8a55;font-weight:800}
+.cal-mg i{display:flex;gap:2px;margin-top:3px}.cal-mg i b{width:5px;height:5px}
+.cal-w{margin-top:22px}
+.cal-wh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;font:700 21px var(--serif)}
+.cal-wh small{font:500 12.5px inherit;color:var(--mut)}
+.cal-w .cal-l{margin-top:0}
+.cal-g.lampo{animation:calLampo 1.4s ease}
+@keyframes calLampo{0%,40%{box-shadow:0 0 0 3px rgba(255,138,85,.75)}100%{box-shadow:0 0 0 0 rgba(255,138,85,0)}}
+@media (max-width:699px){.cal-mini .cal-m:nth-child(n+3){display:none}.cal-mini{grid-template-columns:1fr 1fr;gap:8px}.cal-m{padding:9px 6px 6px}.cal-mg span,.cal-mg button{height:27px;font-size:11.5px;padding-top:3px}.cal-m h3{font-size:15px}}
+@media (min-width:700px){.cal-l{display:block;columns:2;column-gap:14px}.cal-l>.cal-g{margin-bottom:14px}.cal-r .pimg{width:40px;height:60px}.cal-cov{width:56px;height:56px}.cal-x b{font-size:15px}.cal-x span{font-size:13px}.cal-d span{font-size:32px}}
+@media print{ body.stampa .cal-mini{grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px} body.stampa .cal-m{background:#fff;border:1px solid #e4dcd2;padding:8px} body.stampa .cal-mg span,body.stampa .cal-mg button{height:22px;font-size:10.5px;padding-top:2px;color:#111} body.stampa .cal-mg button{background:#fff3e8} body.stampa .cal-w{margin-top:12px;break-inside:auto} body.stampa .cal-wh{font-size:16px;margin-bottom:6px;break-after:avoid} }
 </style>
 </head>
 <body>
@@ -1617,37 +1642,25 @@ const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(
    Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
 /* ---------- 2.96: CALENDARIO USCITE (pagina da leggere, stampare o salvare in PDF; il file .ics resta come opzione) ---------- */
 function calendarioPag(){ UI.open = {type:'cal'}; calDisegna(); calMusica(); }
-// 2.99: musica e concerti da OutLoud. Chi può leggere outloud-dati (il PC) li legge e ne salva una copia compatta in visto-dati/musica.json;
-// iPhone e iPad, se il loro token non arriva a OutLoud, leggono quella copia con il token che hanno già.
+// 2.99: calendario cumulativo solo dove Visto! può leggere OutLoud (il PC, con il token "Visto PC");
+// su iPhone e iPad niente musica e niente avvisi: lì le uscite musicali stanno nel calendario di OutLoud.
 async function calMusica(){
   if (UI.mus && Date.now() - UI.mus.at < 18e5) return;
   if (!C.ghToken || !C.ghUser || (C.ghRepo || 'visto-dati') !== 'visto-dati'){ UI.mus = {at:Date.now()}; return; } // solo il Visto! di Stefano
-  UI.mus = {at:Date.now(), wait:true};
+  UI.mus = {at:Date.now()};
   const t = oggi(), raw = {Authorization:'Bearer ' + C.ghToken, Accept:'application/vnd.github.raw'};
   const g = f => fetch(`https://api.github.com/repos/${encodeURIComponent(C.ghUser)}/outloud-dati/contents/${f}`, {headers:raw, cache:'no-store'})
     .then(r => { if (!r.ok) throw new Error('permesso'); return r.json(); });
   try {
-    const [dat, dis, con] = await Promise.all([g('data.json'), g('discografie.json'), g('concerti.json')]);
+    const dat = await g('data.json'); // primo tentativo: se il token non arriva a OutLoud ci si ferma qui, senza scaricare il resto
+    const [dis, con] = await Promise.all([g('discografie.json'), g('concerti.json')]);
     const art = dat.artists || {}, del = dat.del || {}, TIPO = {Album:'Album', Single:'Singolo', EP:'EP'}, rel = [];
     Object.entries(dis.a || {}).forEach(([mb, rr]) => { const ar = art[mb]; if (!ar) return;
       rr.forEach(r => { const sec = r[4] || []; if (!/^\d{4}-\d\d-\d\d$/.test(r[2] || '') || r[2] < t || !TIPO[r[3]] || sec.some(x => x !== 'Compilation') || del['b:' + r[0]]) return;
         rel.push({d:r[2], n:ar.name, p:!!ar.prio, t:r[1], k:sec.includes('Compilation') ? 'Raccolta' : TIPO[r[3]], id:r[0]}); }); });
-    const cc = (con.ev || []).filter(c => !del['g:' + c.id] && c.data >= t).map(c => ({id:c.id, nomi:c.nomi, prio:!!c.prio, 'città':c['città'], luogo:c.luogo, data:c.data, ora:c.ora, km:c.km, url:c.url}));
-    UI.mus = {at:Date.now(), rel, con:cc};
-    const copia = JSON.stringify({v:1, agg:Date.now(), rel, con:cc});
-    if (firma(copia.replace(/"agg":\d+,/, '')) !== C.musFirma) try { // la copia si riscrive solo se è cambiato qualcosa
-      let sha; const h0 = await fetch(ghBase() + 'musica.json?t=' + Date.now(), {headers:ghH(), cache:'no-store'}); if (h0.ok) sha = (await h0.json()).sha;
-      const body = {message:'Visto: copia musica e concerti da OutLoud', content:b64e(copia)}; if (sha) body.sha = sha;
-      const w = await fetch(ghBase() + 'musica.json', {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, ghH()), body:JSON.stringify(body)});
-      if (w.ok){ C.musFirma = firma(copia.replace(/"agg":\d+,/, '')); saveCfg(); }
-    } catch(e){}
-  } catch(e){
-    try {
-      const r = await fetch(ghBase() + 'musica.json?t=' + Date.now(), {headers:raw, cache:'no-store'});
-      if (!r.ok) throw 0;
-      const j = await r.json(); UI.mus = {at:Date.now(), rel:(j.rel || []).filter(x => x.d >= t), con:(j.con || []).filter(c => c.data >= t), copia:j.agg};
-    } catch(e2){ UI.mus = {at:Date.now(), err:'copia'}; }
-  }
+    const cc = (con.ev || []).filter(c => !del['g:' + c.id] && c.data >= t);
+    UI.mus = {at:Date.now(), ok:true, rel, con:cc};
+  } catch(e){ UI.mus = {at:Date.now()}; return; }
   if (UI.open?.type === 'cal' && $('#sheet').classList.contains('open')) calDisegna(true);
 }
 function calDisegna(keep){
@@ -1672,17 +1685,30 @@ function calDisegna(keep){
     if (x.k === 2){ const r = x.r; return `<a class="cal-r" href="https://stich130476.github.io/outloud/" target="_blank" rel="noopener"><span class="cal-cov"><img src="https://coverartarchive.org/release-group/${esc(r.id)}/front-250" alt="" loading="lazy" onerror="this.remove()"><i>🎵</i></span><div class="cal-x"><b>${esc(r.n)}${star(r.p)}</b><span><em>${r.k}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${r.k === 'Album' ? 'Nuovo album' : r.k === 'Singolo' ? 'Nuovo singolo' : r.k === 'EP' ? 'Nuovo EP' : 'Nuova raccolta'}</i></div></a>`; }
     const c = x.c; return `<a class="cal-r" href="${esc(c.url || 'https://stich130476.github.io/outloud/')}" target="_blank" rel="noopener"><span class="cal-cov gig"><i>🎤</i></span><div class="cal-x"><b>${esc(c.nomi)}${star(c.prio)}</b><span><em>${esc(c['città'] || '')}</em>${c.luogo ? ' · ' + esc(c.luogo) : ''}${c.ora ? ' · ore ' + esc(c.ora) : ''}</span><i class="gig">🎤 Concerto${c.km ? ' · ' + c.km + ' km' : ''}</i></div></a>`;
   };
-  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(riga).join('')}</div></div>`).join('')
+  const cardG = d => `<div class="cal-g${d === t ? ' oggi' : ''}" id="cal-${d}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(riga).join('')}</div></div>`;
+  // 2.99: per settimane (da lunedì), con un titolo chiaro
+  const lun = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.toISOString().slice(0, 10); };
+  const sett = {}; giorni.forEach(d => (sett[lun(d)] = sett[lun(d)] || []).push(d));
+  const l0 = lun(t);
+  const corpo = giorni.length ? Object.keys(sett).sort().map(w => { const n = Math.round((new Date(w) - new Date(l0)) / 6048e5), ds = sett[w], tot = ds.reduce((a, d) => a + per[d].length, 0);
+      return `<section class="cal-w"><h2 class="cal-wh">${n === 0 ? 'Questa settimana' : n === 1 ? 'La prossima settimana' : 'Settimana dal ' + dd(w, {day:'numeric', month:'long'})}<small>${dd(w, {day:'numeric', month:'short'})} – ${dd(addDays(w, 6), {day:'numeric', month:'short'})} · ${plur(tot, 'uscita', 'uscite')}</small></h2><div class="cal-l">${ds.map(cardG).join('')}</div></section>`; }).join('')
     : '<div class="news-ok">Nessuna uscita annunciata nelle prossime 8 settimane</div>';
+  // 2.99: mini calendari dei mesi, con un pallino per tipo di uscita; un tocco porta al giorno
+  const mesi = []; for (let x = new Date(t.slice(0, 7) + '-01T12:00'); x.toISOString().slice(0, 10) <= fine; x.setMonth(x.getMonth() + 1)) mesi.push(new Date(x));
+  const COL = ['cd-ser', 'cd-fil', 'cd-mus', 'cd-gig'];
+  const miniM = m => { const y = m.getFullYear(), mo = m.getMonth(), n = new Date(y, mo + 1, 0).getDate(), off = (new Date(y, mo, 1).getDay() + 6) % 7; let c = '';
+    for (let i = 0; i < off; i++) c += '<span></span>';
+    for (let g = 1; g <= n; g++){ const d = `${y}-${String(mo + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`, ev = per[d], fuori = d < t || d > fine;
+      c += ev ? `<button class="has${d === t ? ' oggi' : ''}" data-act="calGo" data-d="${d}">${g}<i>${[...new Set(ev.map(x => x.k))].sort().map(k => `<b class="${COL[k]}"></b>`).join('')}</i></button>` : `<span class="${fuori ? 'fuori' : ''}${d === t ? ' oggi' : ''}">${g}</span>`; }
+    return `<div class="cal-m"><h3>${m.toLocaleDateString('it-IT', {month:'long'})}<small>${y}</small></h3><div class="cal-mg"><em>L</em><em>M</em><em>M</em><em>G</em><em>V</em><em>S</em><em>D</em>${c}</div></div>`; };
+  const mini = giorni.length ? `<div class="cal-mini">${mesi.map(miniM).join('')}</div>` : '';
   const dopo = giorni.length && giorni.at(-1) < fine ? `<div class="cal-fine">Nessun'altra uscita annunciata fino al ${dd(fine, {day:'numeric', month:'long'})}</div>` : '';
-  const musNota = M.wait ? '<div class="cal-nota">🎵 Cerco le uscite e i concerti di OutLoud…</div>'
-    : M.err ? '<div class="cal-nota">🎵 Musica e concerti di OutLoud arriveranno qui dopo che avrai aperto il Calendario una volta dal PC. <button class="lnk" data-act="calMusRiprova">Riprova</button></div>'
-    : M.copia ? `<div class="cal-nota piano">🎵 Musica e concerti di OutLoud aggiornati dal PC ${new Date(M.copia).toLocaleDateString('it-IT', {day:'numeric', month:'short'})}</div>` : '';
+  const musNota = '', mus = !!M.ok;
   openSheet(`<div class="pad cal" style="padding-top:58px"><div class="cal-hero"><div class="cal-logo">${I.logo}<span>Visto!</span></div><h1 class="big">Calendario uscite</h1>
     <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div>
-    <div class="cal-leg"><span>📺 Serie</span><span>🎬 Cinema</span><span>▶️ Streaming</span><span>🎵 Musica</span><span>🎤 Concerti</span><span><b class="cal-star">★</b> Prioritari</span></div></div>
+    <div class="cal-leg"><span><b class="cd-ser"></b>Serie</span><span><b class="cd-fil"></b>Film al cinema e in streaming</span>${mus ? '<span><b class="cd-mus"></b>Musica</span><span><b class="cd-gig"></b>Concerti</span><span><b class="cal-star">★</b> Prioritari</span>' : ''}</div></div>
     <div class="cal-az"><button class="btn" data-act="calStampa">🖨️ Salva PDF / Stampa</button><button class="btn ghost" data-act="calIcs">📅 Aggiungi al calendario</button></div>
-    ${musNota}<div class="cal-l">${corpo}</div>${dopo}<div class="cal-firma">${I.logo}<span><b>Visto!</b> × <b>OutLoud!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`, keep);
+    ${musNota}${mini}${corpo}${dopo}<div class="cal-firma">${I.logo}<span><b>Visto!</b>${mus ? ' × <b>OutLoud!</b>' : ''} · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`, keep);
 }
 function calendarioIcs(){
   const t = oggi(), fine = addDays(t, 60), ev = [];
@@ -3570,7 +3596,7 @@ const A = {
   maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
   calIcs(){ calendarioIcs(); },
   calPag(){ calendarioPag(); },
-  calMusRiprova(){ UI.mus = null; calendarioPag(); },
+  calGo(d){ const el = document.getElementById('cal-' + d.d); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.remove('lampo'); void el.offsetWidth; el.classList.add('lampo'); } },
   calStampa(){ document.body.classList.add('stampa'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('stampa'), 500); }, 80); },
   uscSett(){ UI.tab = 'serie'; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
   segnaLink(d){ $('#modal').classList.remove('open'); A.quick({id:d.id}, document.body); },
