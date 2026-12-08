@@ -1144,6 +1144,14 @@ a.cal-r{color:inherit;text-decoration:none}
 @media (max-width:699px){.cal-mini .cal-m:nth-child(n+3){display:none}.cal-mini{grid-template-columns:1fr 1fr;gap:8px}.cal-m{padding:9px 6px 6px}.cal-mg span,.cal-mg button{height:27px;font-size:11.5px;padding-top:3px}.cal-m h3{font-size:15px}}
 @media (min-width:700px){.cal-l{display:block;columns:2;column-gap:14px}.cal-l>.cal-g{margin-bottom:14px}.cal-r .pimg{width:40px;height:60px}.cal-cov{width:56px;height:56px}.cal-x b{font-size:15px}.cal-x span{font-size:13px}.cal-d span{font-size:32px}}
 @media print{ body.stampa .cal-mini{grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px} body.stampa .cal-m{background:#fff;border:1px solid #e4dcd2;padding:8px} body.stampa .cal-mg span,body.stampa .cal-mg button{height:22px;font-size:10.5px;padding-top:2px;color:#111} body.stampa .cal-mg button{background:#fff3e8} body.stampa .cal-w{margin-top:12px;break-inside:auto} body.stampa .cal-wh{font-size:16px;margin-bottom:6px;break-after:avoid} }
+/* 3.00: testata più grande e leggibile, con il calendario accanto ad Aggiorna e Cerca */
+.top{height:56px;margin-top:6px;gap:10px}
+.brand{font-size:26px;gap:10px}.brand svg{width:34px;height:34px}
+.rb{width:46px;height:46px;color:var(--txt);background:var(--card);border-color:var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.rb svg{width:22px;height:22px}
+.rb.cal{color:#ff8a55}
+.rb.cal svg{width:24px;height:24px}
+@media (min-width:700px){.top{height:60px}.brand{font-size:28px}.brand svg{width:36px;height:36px}.rb{width:48px;height:48px}}
 </style>
 </head>
 <body>
@@ -1183,7 +1191,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '2.99';
+const VERSIONE = '3.00';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1484,6 +1492,7 @@ const stars = n => n ? `<span class="stars">${'★'.repeat(n)}<span class="off">
 function render(){
   document.querySelectorAll('#tabbar [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === UI.tab));
   const top = `<div class="top"><div class="brand">${I.logo}Visto!</div><button id="sdot" class="sdot" data-act="syncInfo" aria-label="Stato della sincronizzazione"><i></i></button><div class="sp"></div>
+    <button class="rb cal" data-act="calPag" aria-label="Calendario uscite" title="Calendario uscite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M3.5 9.6h17" /><path d="M8.2 3v4M15.8 3v4"/><text x="12" y="17.9" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui,-apple-system,sans-serif">${+oggi().slice(8)}</text></svg></button>
     <button class="rb ${UI.busy ? 'spin' : ''}" data-act="checkNews" aria-label="Controlla novità">${I.refresh}</button>
     <button class="rb" data-act="search" aria-label="Cerca">${I.search}</button></div>`;
   const body = UI.tab === 'oggi' ? renderOggi() : UI.tab === 'serie' ? renderSerie() : UI.tab === 'film' ? renderFilm() : renderIo();
@@ -1573,7 +1582,7 @@ function renderOggi(){
   const perGiorno = {}; usc.forEach(u => { const k = u.e.d + '|' + u.sh.id; (perGiorno[k] = perGiorno[k] || {sh:u.sh, d:u.e.d, l:[]}).l.push(u.e); });
   const usL = Object.values(perGiorno), oggiN = usL.filter(u => u.d === t).length;
   const sera = d.getHours() >= 18 || d.getHours() < 4;
-  let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div><button class="og-calb" data-act="calPag"><span>📅</span>Calendario uscite<small>serie · film · musica · concerti</small></button>`;
+  let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div>`;
   h += '<div class="og-grid"><div class="og-col">' + ultimeOre(all);
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
