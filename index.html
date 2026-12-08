@@ -1056,7 +1056,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .cal-az{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px}
 .cal-az .btn{margin:0}
 .cal-l{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
-.cal-g{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;min-width:0;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px 12px 10px;break-inside:avoid;page-break-inside:avoid}
+.cal-g{display:grid;break-inside:avoid;-webkit-column-break-inside:avoid;grid-template-columns:58px minmax(0,1fr);gap:12px;min-width:0;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px 12px 10px;break-inside:avoid;page-break-inside:avoid}
 .cal-g.oggi{border-color:rgba(255,138,85,.6);background:linear-gradient(135deg,rgba(255,154,77,.10),transparent 60%),var(--card)}
 .cal-d{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0;border-right:1px solid var(--line);line-height:1.05}
 .cal-d b{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--mut);font-weight:800}
@@ -1077,7 +1077,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .cal-fine{margin:16px 0 0;text-align:center;font-size:13px;color:var(--mut);font-style:italic}
 .cal-firma{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px;font-size:12.5px;color:var(--mut)}
 .cal-firma svg{width:18px;height:18px}.cal-firma small{width:100%;text-align:center;font-size:11px;opacity:.8}
-@media (min-width:1024px){.cal-l{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media (min-width:1024px){.cal-l{display:block;columns:2;column-gap:14px}.cal-l>.cal-g{margin-bottom:14px}}
 @media print{
   @page{margin:12mm}
   body.stampa>*:not(#sheet),body.stampa::before,body.stampa::after{display:none!important}
@@ -1087,7 +1087,8 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
   body.stampa .cal{padding-top:0!important;color:#111}
   body.stampa .cal-hero{padding-bottom:10px;margin-bottom:4px;border-bottom:2px solid #f0c9a6}
   body.stampa .cal-az,body.stampa #closeBtn{display:none!important}
-  body.stampa .cal-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  body.stampa .cal-l{display:block!important;columns:2;column-gap:9px}
+  body.stampa .cal-l>.cal-g{margin-bottom:9px;display:grid}
   body.stampa .cal-g{background:#fff;border:1px solid #e4dcd2;box-shadow:none}
   body.stampa .cal-g.oggi{background:#fff7f0}
   body.stampa .cal-x span,body.stampa .cal-d b,body.stampa .cal-d small{color:#666}
@@ -1097,6 +1098,20 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
   body.stampa .cal-x>i.fin{background:#ff8a55!important}
   body.stampa *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important}
 }
+/* 2.98: calendario unico (serie, film, musica, concerti) */
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mut)}
+.cal-star{color:#d9a441;margin-left:5px;font-size:12px}
+.cal-cov{position:relative;width:50px;height:50px;flex:none;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#3a1d2e,#6b2a3a);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.cal-cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.cal-cov i{font-style:normal;font-size:20px}
+.cal-cov.gig{background:linear-gradient(135deg,#2a2346,#5a3b8c)}
+a.cal-r{color:inherit;text-decoration:none}
+.cal-x>i.cine{background:rgba(255,94,98,.14);color:#e0484d}
+.cal-x>i.strm{background:rgba(40,170,120,.15);color:#1f9a6a}
+.cal-x>i.mus{background:rgba(217,164,65,.18);color:#a8761c}
+.cal-x>i.gig{background:rgba(120,90,200,.16);color:#7457c9}
+.cal-nota{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--card2);font-size:13px;color:var(--mut)}
+@media print{ body.stampa .cal-nota{display:none} body.stampa .cal-leg{color:#666} }
 </style>
 </head>
 <body>
@@ -1136,7 +1151,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.97';
+const VERSIONE = '2.98';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1594,23 +1609,55 @@ const premiSlot = (k, id) => { if (!id) return ''; const key = k + id, m = load(
 /* ---------- 2.89: USCITE NEL CALENDARIO DELL'IPHONE ----------
    Un file .ics con gli episodi dei prossimi 60 giorni delle serie che segui: si apre con Calendario e si aggiunge tutto insieme. */
 /* ---------- 2.96: CALENDARIO USCITE (pagina da leggere, stampare o salvare in PDF; il file .ics resta come opzione) ---------- */
-function calendarioPag(){
-  const t = oggi(), fine = addDays(t, 55), per = {}; // 2.97: 8 settimane, come il file .ics
-  Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return;
-    sh.eps.forEach(e => { if (e.d && e.d >= t && e.d <= fine) (per[e.d] = per[e.d] || []).push({sh, e}); }); });
-  const giorni = Object.keys(per).sort(), tutti = giorni.flatMap(d => per[d]);
-  const nSerie = new Set(tutti.map(x => x.sh.id)).size, nFin = tutti.filter(x => /Finale/.test(epTag(x.sh, x.e))).length, nNuove = tutti.filter(x => x.e.n === 1).length;
+function calendarioPag(){ UI.open = {type:'cal'}; calDisegna(); calMusica(); }
+// 2.98: musica e concerti da OutLoud (repository outloud-dati, stesso utente GitHub); letti al massimo ogni 30 minuti
+async function calMusica(){
+  if (UI.mus && Date.now() - UI.mus.at < 18e5) return;
+  if (!C.ghToken || !C.ghUser || (C.ghRepo || 'visto-dati') !== 'visto-dati'){ UI.mus = {at:Date.now()}; return; } // solo il Visto! di Stefano (gli altri non hanno OutLoud)
+  UI.mus = {at:Date.now(), wait:true};
+  const g = f => fetch(`https://api.github.com/repos/${encodeURIComponent(C.ghUser)}/outloud-dati/contents/${f}`, {headers:{Authorization:'Bearer ' + C.ghToken, Accept:'application/vnd.github.raw'}, cache:'no-store'})
+    .then(r => { if (!r.ok) throw new Error(r.status === 404 || r.status === 403 ? 'permesso' : 'GitHub ' + r.status); return r.json(); });
+  try {
+    const [dat, dis, con] = await Promise.all([g('data.json'), g('discografie.json'), g('concerti.json')]);
+    UI.mus = {at:Date.now(), art:dat.artists || {}, del:dat.del || {}, dis:dis.a || {}, con:con.ev || []};
+  } catch(e){ UI.mus = {at:Date.now(), err:e.message}; }
+  if (UI.open?.type === 'cal' && $('#sheet').classList.contains('open')) calDisegna(true);
+}
+function calDisegna(keep){
+  const t = oggi(), fine = addDays(t, 55), per = {}, M = UI.mus || {};
+  const add = (d, x) => { if (d && d >= t && d <= fine) (per[d] = per[d] || []).push(x); };
+  // 📺 serie
+  Object.values(D.series).forEach(sh => { if (sh.dropped || sh.stopped) return; sh.eps.forEach(e => add(e.d, {k:0, sh, e})); });
+  // 🎬 film della lista: al cinema e in streaming
+  Object.values(D.movies).forEach(m => { if (m.state !== 'todo' || m.dropped) return; add(m.rel, {k:1, m, w:'cine'}); if (m.digital && m.digital !== m.rel) add(m.digital, {k:1, m, w:'strm'}); });
+  // 🎵 uscite ufficiali (album, singoli, EP, raccolte: niente live, remix o bootleg) e 🎤 concerti, come in OutLoud
+  const TIPO = {Album:'Album', Single:'Singolo', EP:'EP'};
+  if (M.dis) Object.entries(M.dis).forEach(([mb, rr]) => { const ar = M.art[mb]; if (!ar) return;
+    rr.forEach(r => { const sec = r[4] || []; if (!/^\d{4}-\d\d-\d\d$/.test(r[2] || '') || !TIPO[r[3]] || sec.some(x => x !== 'Compilation') || M.del['b:' + r[0]]) return;
+      add(r[2], {k:2, ar, r, tipo:sec.includes('Compilation') ? 'Raccolta' : TIPO[r[3]]}); }); });
+  if (M.con) M.con.forEach(c => { if (!M.del['g:' + c.id]) add(c.data, {k:3, c}); });
+  const giorni = Object.keys(per).sort(), tutti = giorni.flatMap(d => per[d].sort((a, b) => a.k - b.k));
+  const cnt = k => tutti.filter(x => x.k === k).length, ser = tutti.filter(x => !x.k);
+  const nFin = ser.filter(x => /Finale/.test(epTag(x.sh, x.e))).length;
   const dd = (d, o) => new Date(d + 'T12:00').toLocaleDateString('it-IT', o);
-  const riep = [plur(tutti.length, 'episodio', 'episodi'), plur(nSerie, 'serie', 'serie'), nFin ? plur(nFin, 'finale', 'finali') : '', nNuove ? plur(nNuove, 'nuova stagione', 'nuove stagioni') : ''].filter(Boolean).join(' · ');
-  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(({sh, e}) =>
-      `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div class="cal-x"><b>${esc(showName(sh))}</b><span><em>${epCode(e)}</em> · ${esc(epT(sh, e))}</span>${epTag(sh, e)}</div>${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`).join('')}</div></div>`).join('')
+  const riep = [ser.length ? plur(ser.length, 'episodio', 'episodi') : '', nFin ? plur(nFin, 'finale', 'finali') : '', cnt(1) ? plur(cnt(1), 'film', 'film') : '', cnt(2) ? plur(cnt(2), 'disco', 'dischi') : '', cnt(3) ? plur(cnt(3), 'concerto', 'concerti') : ''].filter(Boolean).join(' · ');
+  const star = p => p ? '<b class="cal-star" title="Artista prioritario">★</b>' : '';
+  const riga = x => {
+    if (x.k === 0){ const {sh, e} = x; return `<div class="cal-r" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}<div class="cal-x"><b>${esc(showName(sh))}</b><span><em>${epCode(e)}</em> · ${esc(epT(sh, e))}</span>${epTag(sh, e)}</div>${sh.watched[e.i] ? '<b class="vst">✓</b>' : ''}</div>`; }
+    if (x.k === 1){ const m = x.m; return `<div class="cal-r" data-act="openMovie" data-id="${m.id}" role="button">${poster(movImg(m), m.title, 'pimg')}<div class="cal-x"><b>${esc(m.title)}</b><span>${esc([m.year, x.w === 'strm' && platOf(m) ? 'su ' + platOf(m) : ''].filter(Boolean).join(' · ') || 'dalla tua lista')}</span><i class="${x.w}">${x.w === 'cine' ? '🎬 Al cinema' : '▶️ In streaming'}</i></div></div>`; }
+    if (x.k === 2){ const {ar, r} = x; return `<a class="cal-r" href="https://stich130476.github.io/outloud/" target="_blank" rel="noopener"><span class="cal-cov"><img src="https://coverartarchive.org/release-group/${esc(r[0])}/front-250" alt="" loading="lazy" onerror="this.remove()"><i>🎵</i></span><div class="cal-x"><b>${esc(ar.name)}${star(ar.prio)}</b><span><em>${x.tipo}</em> · ${esc(r[1])}</span><i class="mus">🎵 ${x.tipo === 'Album' ? 'Nuovo album' : x.tipo === 'Singolo' ? 'Nuovo singolo' : x.tipo === 'EP' ? 'Nuovo EP' : 'Nuova raccolta'}</i></div></a>`; }
+    const c = x.c; return `<a class="cal-r" href="${esc(c.url || 'https://stich130476.github.io/outloud/')}" target="_blank" rel="noopener"><span class="cal-cov gig"><i>🎤</i></span><div class="cal-x"><b>${esc(c.nomi)}${star(c.prio)}</b><span><em>${esc(c['città'] || '')}</em>${c.luogo ? ' · ' + esc(c.luogo) : ''}${c.ora ? ' · ore ' + esc(c.ora) : ''}</span><i class="gig">🎤 Concerto${c.km ? ' · ' + c.km + ' km' : ''}</i></div></a>`;
+  };
+  const corpo = giorni.length ? giorni.map(d => `<div class="cal-g${d === t ? ' oggi' : ''}"><div class="cal-d"><b>${d === t ? 'Oggi' : d === addDays(t, 1) ? 'Domani' : dd(d, {weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d, {month:'short'})}</small></div><div class="cal-e">${per[d].map(riga).join('')}</div></div>`).join('')
     : '<div class="news-ok">Nessuna uscita annunciata nelle prossime 8 settimane</div>';
   const dopo = giorni.length && giorni.at(-1) < fine ? `<div class="cal-fine">Nessun'altra uscita annunciata fino al ${dd(fine, {day:'numeric', month:'long'})}</div>` : '';
-  UI.open = {type:'cal'};
+  const musNota = M.wait ? '<div class="cal-nota">🎵 Cerco le uscite e i concerti di OutLoud…</div>'
+    : M.err ? `<div class="cal-nota">🎵 Musica e concerti di OutLoud non disponibili: ${M.err === 'permesso' || M.err === 'token' ? 'il token GitHub di Visto! su questo dispositivo deve poter leggere anche <b>outloud-dati</b>' : esc(M.err)}. <button class="lnk" data-act="calMusRiprova">Riprova</button></div>` : '';
   openSheet(`<div class="pad cal" style="padding-top:58px"><div class="cal-hero"><div class="cal-logo">${I.logo}<span>Visto!</span></div><h1 class="big">Calendario uscite</h1>
-    <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div></div>
+    <div class="sub">${dd(t, {day:'numeric', month:'long'})} – ${dd(fine, {day:'numeric', month:'long', year:'numeric'})}${riep ? ' · ' + riep : ''}</div>
+    <div class="cal-leg"><span>📺 Serie</span><span>🎬 Cinema</span><span>▶️ Streaming</span><span>🎵 Musica</span><span>🎤 Concerti</span><span><b class="cal-star">★</b> Prioritari</span></div></div>
     <div class="cal-az"><button class="btn" data-act="calStampa">🖨️ Salva PDF / Stampa</button><button class="btn ghost" data-act="calIcs">📅 Aggiungi al calendario</button></div>
-    <div class="cal-l">${corpo}</div>${dopo}<div class="cal-firma">${I.logo}<span><b>Visto!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`);
+    ${musNota}<div class="cal-l">${corpo}</div>${dopo}<div class="cal-firma">${I.logo}<span><b>Visto!</b> × <b>OutLoud!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t, {day:'numeric', month:'long', year:'numeric'})}</small></div></div>`, keep);
 }
 function calendarioIcs(){
   const t = oggi(), fine = addDays(t, 60), ev = [];
@@ -3498,6 +3545,7 @@ const A = {
   maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
   calIcs(){ calendarioIcs(); },
   calPag(){ calendarioPag(); },
+  calMusRiprova(){ UI.mus = null; calendarioPag(); },
   calStampa(){ document.body.classList.add('stampa'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('stampa'), 500); }, 80); },
   uscSett(){ UI.tab = 'serie'; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
   segnaLink(d){ $('#modal').classList.remove('open'); A.quick({id:d.id}, document.body); },
