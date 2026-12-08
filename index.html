@@ -1006,6 +1006,28 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .premi .pr-r{display:flex;gap:12px;align-items:flex-start;margin-top:4px}.premi .pr-r+.pr-r{margin-top:12px}
 .premi .pr-r>span{font-size:22px;line-height:1.2}.premi .pr-r b{font-size:15px}.premi .pr-r p{font-size:14px;color:var(--mut);margin-top:2px;line-height:1.45}
 .premi .rsrc{font-size:11px;color:var(--mut2);margin-top:10px}
+
+/* 2.93: Bacheca su PC e iPad in orizzontale — un gruppo per riga, livelli in griglia da 6, niente scorrimento laterale */
+@media (min-width:1024px){
+  .tfams{display:block}
+  .tfams>.tfam{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center;margin:0;padding:12px 0;border-top:1px solid var(--line)}
+  .tfams>.tfam:first-child{border-top:0;padding-top:4px}
+  .tfam .tfh{flex-direction:column;align-items:flex-start;gap:3px;margin:0}
+  .tfam .tfh span{font-size:15px}.tfam .tfh em{font-size:12.5px}
+  .tpath{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;overflow:visible;margin:0;padding:3px 0}
+  .tlink{display:none}
+  .tpath{align-items:stretch}
+  .tier{width:auto;min-width:0;justify-content:flex-start;padding:14px 8px 12px;gap:3px}
+  .tier>i{width:46px;height:46px;font-size:22px;margin-bottom:6px}
+  .tier b{font-size:13.5px;line-height:1.2;overflow-wrap:anywhere}.tier small{font-size:11.5px;line-height:1.25}
+  .tier.next .bar{width:80%}
+  .tier.next .bar{margin-top:5px}
+  .tier:hover:not(.lock){transform:translateY(-2px);transition:transform .15s}
+  .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .badge{padding:10px 14px 10px 10px;font-size:14px}
+  .mcard2 b{font-size:15px}.mcard2 small{font-size:11.5px}
+  .ms small{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -1045,7 +1067,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.92';
+const VERSIONE = '2.93';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
