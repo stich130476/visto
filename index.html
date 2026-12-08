@@ -1029,6 +1029,24 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
   .ms small{font-size:11px}
 }
 @media (min-width:1024px){ .og-grid .nrow.vert{grid-template-columns:1fr} .nrow.vert{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* 2.95: uscite della settimana / ultime ore */
+.usc{display:grid;gap:10px}
+.usc-c{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer;min-width:0}
+.usc-c.oggi{border-color:rgba(255,138,85,.6);background:rgba(255,154,77,.08)}
+.usc-c:active{transform:scale(.98)}
+.usc-c .pimg{width:44px;height:66px;border-radius:8px;overflow:hidden}
+.usc-t{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.usc-t>b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usc-r{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.usc-r em{font-style:normal;flex:none;min-width:52px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#ff8a55}
+.usc-r.nx em{color:var(--mut)}
+.usc-r span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.usc-r>i{font-style:normal;flex:none;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.usc-r>i.fin{background:var(--grad);color:#1a1020}
+.usc-r>i.nuova{background:rgba(110,130,255,.16);color:#6f7dff}
+.usc-r .vst{flex:none;color:#2fae6a;font-size:13px}
+@media (min-width:760px){.usc{grid-template-columns:repeat(2,minmax(0,1fr))}.usc.one{grid-template-columns:1fr}}
+@media (min-width:1024px){.usc{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}.usc.one{grid-template-columns:1fr}.usc-c:hover{border-color:rgba(255,154,77,.45)}}
 </style>
 </head>
 <body>
@@ -1068,7 +1086,7 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 
 <script>
 'use strict';
-const VERSIONE = '2.94';
+const VERSIONE = '2.95';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1381,7 +1399,7 @@ function render(){
 // Novità da leggere. Gli avvisi "in arrivo" spariscono quando la data è passata (l'episodio è già uscito)
 // e dicono sempre il giorno giusto (oggi, domani…), non quello calcolato quando sono nati.
 function newsAttive(){
-  return D.news.filter(n => !n.read && !(n.kind === 'soon' && n.d && n.d < oggi()))
+  return D.news.filter(n => !n.read && !(n.kind === 'soon' && n.d && n.d < oggi()) && !(n.ref === 'show' && n.kind !== 'soon' && n.d && n.d < addDays(oggi(), -7)))
     .map(n => n.kind === 'soon' && n.d && n.d2 ? Object.assign({}, n, {d2:n.d2.replace(/([Ee]sce) .*$/, `$1 ${fGiorno(n.d)}`)}) : n)
     .sort((a, b) => (a.kind === 'soon') - (b.kind === 'soon') || (a.kind === 'soon' ? (a.d || '').localeCompare(b.d || '') : (b.d || '').localeCompare(a.d || '')))
     // 2.94: una sola riga per serie o film (l'ultimo episodio uscito, il prossimo in arrivo): se esce l'8 non servono il 6 e il 7
@@ -1392,7 +1410,8 @@ const grpN = n => n.ref === 'voti' ? 'voti' : `${n.ref}-${n.rid}-${n.kind === 's
 function leggiN(n){ n.read = true; if (n.kind !== 'soon') D.news.forEach(x => { if (x.kind !== 'soon' && grpN(x) === grpN(n)) x.read = true; }); }
 function renderNews(dove){
   // 2.94: Oggi = tutte le novità uscite (le uscite future stanno in "In uscita"); Serie = solo serie; Film = solo film e voti MYmovies
-  const og = dove === 'oggi', tutte = newsAttive(), items = tutte.filter(n => og ? n.kind !== 'soon' : dove === 'serie' ? n.ref === 'show' : n.ref !== 'show');
+  const og = dove === 'oggi', tutte = newsAttive(), items = tutte.filter(n => og ? n.ref !== 'show' && n.kind !== 'soon' && (!n.d || n.d >= addDays(oggi(), -2)) : dove === 'serie' ? n.ref === 'show' : n.ref !== 'show');
+  if (og && !items.length) return '';
   if (!og && !items.length) return '';
   const last = D.lastCheck ? fData(giornoDi(D.lastCheck), false) : null;
   if (!items.length){
@@ -1406,7 +1425,7 @@ function renderNews(dove){
     <button class="x" data-act="dismiss" data-id="${esc(n.id)}" aria-label="Chiudi">${I.x}</button></div>`).join('');
   if (!rest.length) return `<div class="news">${heroHtml}</div>`;
   const vedi = rest;
-  return `<div class="news fadein">${heroHtml}<div class="news-h"><b><span class="dot"></span>${og ? 'Novità della settimana' : dove === 'serie' ? 'Novità delle serie' : 'Novità dei film'}</b><button data-act="readAll" data-w="${dove}">Segna come lette</button></div>
+  return `<div class="news fadein">${heroHtml}<div class="news-h"><b><span class="dot"></span>${og ? 'Film, le ultime' : dove === 'serie' ? 'Novità delle serie' : 'Novità dei film'}</b><button data-act="readAll" data-w="${dove}">Segna come lette</button></div>
     <div class="nrow vert">${vedi.map(n => `<div class="ncard" data-act="openNews" data-id="${esc(n.id)}" role="button">
       ${n.img ? `<img src="${esc(n.img)}" alt="" onerror="this.remove()">` : '<div class="ph" style="background:#2a2140"></div>'}
       <div style="min-width:0;padding-right:14px"><div class="k ${n.kind === 'soon' ? 'soon' : ''}">${esc(n.k)}</div><div class="t">${esc(n.t)}</div><div class="d">${esc(n.d2)}</div></div>
@@ -1416,6 +1435,35 @@ function renderNews(dove){
 /* ---------- 2.85: OGGI ----------
    La prima pagina: novità, il prossimo episodio di ogni serie in corso (spunta con un tocco), le uscite dei prossimi 7 giorni,
    "Stasera cosa guardo?" e i film in lista. Serie e Film restano liste pulite. */
+/* ---------- 2.95: USCITE DELLA SETTIMANA (Serie) e ULTIME ORE (Oggi) ----------
+   Dagli episodi veri (TVmaze): ultimi usciti e prossimo in arrivo, una scheda per serie, con finali e nuove stagioni in evidenza. */
+function epTag(sh, e){
+  if (!e) return '';
+  const ss = sh.eps.filter(x => x.s === e.s), last = Math.max(...ss.map(x => x.n));
+  if (e.n === 1) return `<i class="nuova">${e.s === 1 ? 'Prima puntata' : 'Nuova stagione'}</i>`;
+  if (e.n === last && ss.length >= 3) return `<i class="fin">${sh.status === 'Ended' && e === sh.eps.filter(x => x.d).at(-1) ? '🏁 Finale di serie' : '🏁 Finale di stagione'}</i>`;
+  return '';
+}
+function uscSettimana(all, modo){
+  const t = oggi(), ieri = addDays(t, -1), da = modo === 'oggi' ? ieri : addDays(t, -7), a7 = addDays(t, 7);
+  const gg = d => d === t ? 'Oggi' : d === ieri ? 'Ieri' : d === addDays(t, 1) ? 'Domani' : new Date(d + 'T12:00').toLocaleDateString('it-IT', {weekday:'short', day:'numeric'});
+  const L = [];
+  all.filter(x => !x.sh.dropped && x.st !== 'bocciate').forEach(({sh}) => {
+    const eps = sh.eps.filter(e => e.d), usc = eps.filter(e => e.d >= da && e.d <= t), nx = modo === 'oggi' ? null : eps.find(e => e.d > t && e.d <= a7);
+    if (usc.length || nx) L.push({sh, usc, nx});
+  });
+  L.sort((a, b) => (!!b.usc.length - !!a.usc.length) || (a.usc.length ? b.usc.at(-1).d.localeCompare(a.usc.at(-1).d) : a.nx.d.localeCompare(b.nx.d)));
+  return {n:L.length, html:L.map(({sh, usc, nx}) => {
+    const u0 = usc[0], u1 = usc.at(-1), visti = usc.length && usc.every(e => sh.watched[e.i]);
+    const rU = usc.length ? `<div class="usc-r"><em>${gg(u1.d)}</em><span>${usc.length > 1 ? `${epCode(u0)}–${u1.n} · ${usc.length} episodi` : `${epCode(u1)} · ${esc(epT(sh, u1))}`}</span>${epTag(sh, u1) || epTag(sh, u0)}${visti ? '<b class="vst">✓</b>' : ''}</div>` : '';
+    const rN = nx ? `<div class="usc-r nx"><em>${gg(nx.d)}</em><span>${epCode(nx)} · ${esc(epT(sh, nx))}</span>${epTag(sh, nx)}</div>` : '';
+    return `<div class="usc-c${usc.some(e => e.d === t) ? ' oggi' : ''}" data-act="openShow" data-id="${sh.id}" role="button"><div class="og-up">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}</div><div class="usc-t"><b>${esc(showName(sh))}</b>${rU}${rN}</div></div>`;
+  }).join('')};
+}
+function ultimeOre(all){
+  const U = uscSettimana(all, 'oggi'), film = renderNews('oggi');
+  return `<h2 class="sec" style="margin-top:8px">Ultime ore</h2>${U.n ? `<div class="usc one fadein">${U.html}</div>` : film ? '' : `<div class="news"><div class="news-ok">${I.ok}<span>Nessuna uscita tra ieri e oggi</span></div></div>`}${film}<button class="lnk og-tutte" data-act="uscSett">Tutte le uscite della settimana ›</button>`;
+}
 function renderOggi(){
   const d = new Date(), t = oggi();
   const all = Object.values(D.series).map(sh => ({sh, ...showStats(sh)}));
@@ -1429,17 +1477,13 @@ function renderOggi(){
   const usL = Object.values(perGiorno), oggiN = usL.filter(u => u.d === t).length;
   const sera = d.getHours() >= 18 || d.getHours() < 4;
   let h = `<h1 class="big">${sera ? 'Stasera' : 'Oggi'}</h1><div class="sub" style="text-transform:none">${dl.charAt(0).toUpperCase() + dl.slice(1)}${oggiN ? ` · ${plur(oggiN, 'uscita', 'uscite')} oggi` : ''}</div>`;
-  h += '<div class="og-grid"><div class="og-col">' + renderNews('oggi');
+  h += '<div class="og-grid"><div class="og-col">' + ultimeOre(all);
   const corso = all.filter(x => x.st === 'corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   if (corso.length) h += `<h2 class="sec">Continua a guardare <small>${corso.length}</small>${corso.length > 4 ? '<button class="lnk og-lnk" data-act="tab" data-t="serie">Tutte ›</button>' : ''}</h2><div class="og-us og-cl fadein">${corso.slice(0, 4).map(x => { const sh = x.sh, nx = x.next;
     return `<div class="og-u"><div class="og-up" data-act="openShow" data-id="${sh.id}" role="button">${poster(showImg(sh, 'w185'), showName(sh), 'pimg')}</div>
       <div class="og-ut" data-act="openShow" data-id="${sh.id}" role="button"><b>${esc(showName(sh))}</b><span><b class="og-ep">${epCode(nx)}</b> · ${esc(epT(sh, nx))}</span>${(() => { const mm = maratona(sh, x); return mm ? `<span class="og-mara">🎯 ${plur(mm.n, 'episodio', 'episodi')} a sera · entro ${esc(fData(mm.d, false))}</span>` : ''; })()}<div class="bar"><i style="width:${x.pct}%"></i></div></div>
       <button class="qcheck" data-act="quick" data-id="${sh.id}" aria-label="Segna visto">${I.check}</button></div>`; }).join('')}</div>`;
   h += '</div><div class="og-col">';
-  if (usL.length) h += `<h2 class="sec">In uscita <small>prossimi 7 giorni</small><button class="lnk og-lnk" data-act="calIcs">📅 Calendario</button></h2><div class="og-us fadein">${usL.slice(0, 10).map(u => `<div class="og-u" data-act="openShow" data-id="${u.sh.id}" role="button">
-      <div class="og-g${u.d === t ? ' oggi' : ''}"><b>${u.d === t ? 'Oggi' : u.d === addDays(t, 1) ? 'Domani' : new Date(u.d + 'T12:00').toLocaleDateString('it-IT', {weekday:'short'})}</b><span>${+u.d.slice(8)}</span></div>
-      <div class="og-up">${poster(showImg(u.sh, 'w185'), showName(u.sh), 'pimg')}</div>
-      <div class="og-ut"><b>${esc(showName(u.sh))}</b><span>${u.l.length > 1 ? `${epCode(u.l[0])}–${u.l[u.l.length - 1].n} · ${u.l.length} episodi` : `${epCode(u.l[0])} · ${esc(epT(u.sh, u.l[0]))}`}</span></div></div>`).join('')}</div>`;
   h += `<div style="margin-top:22px">${tonightCard()}</div>`;
   const todo = Object.values(D.movies).filter(m => m.state === 'todo' && !m.dropped).sort((a, b) => b.added - a.added);
   if (todo.length) h += `<h2 class="sec">Film in lista <small>${todo.length}</small>${todo.length > 6 ? '<button class="lnk og-lnk" data-act="tab" data-t="film">Tutti ›</button>' : ''}</h2>
@@ -1548,7 +1592,7 @@ function renderSerie(){
   const by = k => all.filter(x => x.st === k).sort((a, b) => Math.max(b.sh.added || 0, b.sh.lastW || 0) - Math.max(a.sh.added || 0, a.sh.lastW || 0));
   const corso = by('corso').sort((a, b) => (b.sh.lastW || 0) - (a.sh.lastW || 0));
   const totLeft = corso.reduce((a, x) => a + x.left, 0);
-  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + renderNews('serie');
+  h += `<div class="sub">${all.length} serie · ${plur(totLeft, 'episodio', 'episodi')} da recuperare</div>` + (() => { const U = uscSettimana(all, 'serie'); return U.n ? `<h2 class="sec" id="uscSett">Uscite della settimana <small>${U.n}</small><button class="lnk og-lnk" data-act="calIcs">📅 Calendario</button></h2><div class="usc fadein">${U.html}</div>` : ''; })();
   // Le serie divise in sezioni, come i film: si vede una sezione alla volta
   const attesa = by('attesa').sort((a, b) => (a.sh.next?.d || '9') .localeCompare(b.sh.next?.d || '9'));
   const SEZ = [['corso', 'In corso', corso], ['attesa', 'Al passo', attesa], ['nuove', 'Da iniziare', by('nuove')], ['pausa', 'In pausa', by('pausa')], ['finite', 'Finite', by('finite')], ['bocciate', '👎 Bocciate', by('bocciate')]].filter(z => z[2].length);
@@ -3384,6 +3428,7 @@ const A = {
   maraModal(d){ maraModal(+d.id); },
   maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
   calIcs(){ calendarioIcs(); },
+  uscSett(){ UI.tab = 'serie'; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
   segnaLink(d){ $('#modal').classList.remove('open'); A.quick({id:d.id}, document.body); },
   bacheca(){ UI.open = {type:'bacheca'}; openSheet(`<div class="pad" style="padding-top:58px"><h1 class="big" style="margin-bottom:4px">Bacheca</h1><div class="sub">Traguardi, sfide e medaglie</div>${UI.bacheca || ''}</div>`); requestAnimationFrame(() => document.querySelectorAll('#sheet .tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); })); },
   invitoVai(d){ $('#modal').classList.remove('open'); setTimeout(() => yearStory(d.y), 250); },
