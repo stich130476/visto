@@ -1191,7 +1191,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.00';
+const VERSIONE = '3.01';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1878,7 +1878,7 @@ function renderIo(){
   const pl = {};
   ss.forEach(sh => { const n = platVisto(sh); if (!n) return; const byId = Object.fromEntries(sh.eps.map(e => [e.i, e])); Object.keys(sh.watched).forEach(id => pl[n] = (pl[n] || 0) + (byId[id]?.r || sh.runtime || 45)); });
   seen.forEach(m => { const n = platVisto(m); if (n) pl[n] = (pl[n] || 0) + (m.runtime || 110); });
-  const plTop = Object.entries(pl).sort((a, b) => b[1] - a[1]).slice(0, 6), plMx = plTop[0]?.[1] || 1;
+  const plTutte = Object.entries(pl).sort((a, b) => b[1] - a[1]), plTop = UI.plAll ? plTutte : plTutte.slice(0, 6), plMx = plTop[0]?.[1] || 1; // 3.01: tutte le piattaforme, non solo le prime 6
   // abitudini e maratone (solo visioni con data vera)
   const perDay = {}, wd = Array(7).fill(0);
   ss.forEach(sh => Object.values(sh.watched).forEach(ts => { if (ts > 1e11){ const dd = new Date(ts), k = ymd(dd); (perDay[k] = perDay[k] || {n:0, s:{}}).n++; perDay[k].s[showName(sh)] = (perDay[k].s[showName(sh)] || 0) + 1; wd[(dd.getDay() + 6) % 7]++; } }));
@@ -1953,7 +1953,7 @@ function renderIo(){
   ${top[0][1] ? `<div class="box"><h4>La classifica dei tuoi generi</h4>${top.map(([g, n], i) => `<div class="gbar" data-act="genre" data-g="${esc(g)}" role="button" style="cursor:pointer"><em style="width:18px;text-align:left;color:${i < 3 ? 'var(--a2)' : 'var(--mut2)'};font-weight:800">${i + 1}</em><span>${esc(g)}${(D.genPref || []).includes(g) ? ' <b style="color:var(--a2);font-size:12px">★</b>' : ''}</span><div class="bar"><i style="width:${n / mx * 100}%;${n ? '' : 'opacity:0'}"></i></div><em>${n}</em><span style="width:24px;text-align:right">${move(g)}</span></div>`).join('')}
     <p class="cap2" style="margin-top:8px;white-space:normal">Tocca un genere per vedere i titoli · le frecce mostrano come cambia la classifica rispetto alla settimana scorsa</p></div>` : ''}
   ${recMin ? `<div class="box"><h4>Da recuperare</h4><div class="bigline">${dur(recMin)}</div><p class="cap2" style="white-space:normal;font-size:14px">il tempo per finire le serie in corso e vedere tutti i film in lista</p></div>` : ''}
-  ${plTop.length ? `<div class="box"><h4>Le tue piattaforme</h4>${plTop.map(([n, v]) => `<div class="gbar" data-act="plat" data-p="${esc(n)}" role="button" style="cursor:pointer"><span>${esc(n)}</span><div class="bar"><i style="width:${v / plMx * 100}%"></i></div><em style="width:66px;white-space:nowrap;text-align:right">${ore(v)}</em></div>`).join('')}<p class="cap2" style="margin-top:8px;white-space:normal">Tocca una piattaforma per vedere i titoli</p></div>` : ''}
+  ${plTop.length ? `<div class="box"><h4>Le tue piattaforme</h4>${plTop.map(([n, v]) => `<div class="gbar" data-act="plat" data-p="${esc(n)}" role="button" style="cursor:pointer"><span>${esc(n)}</span><div class="bar"><i style="width:${v / plMx * 100}%"></i></div><em style="width:66px;white-space:nowrap;text-align:right">${ore(v)}</em></div>`).join('')}${plTutte.length > 6 ? `<button class="lnk" style="margin-top:8px" data-act="plAll">${UI.plAll ? 'Mostra meno' : `Tutte le piattaforme (${plTutte.length}) ›`}</button>` : ''}<p class="cap2" style="margin-top:8px;white-space:normal">Tocca una piattaforma per vedere i titoli</p></div>` : ''}
   <div class="box"><h4>Abitudini</h4>${dated >= 5 ? (() => {
     const tot = wd.reduce((a, b) => a + b, 0), pct = v => Math.round(v / tot * 100), ord = wd.map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]);
     const we = pct(wd[5] + wd[6]), fer = 100 - we;
@@ -3605,6 +3605,7 @@ const A = {
   maraSet(d){ const sh = D.series[d.id]; if (d.d) sh.entro = d.d; else delete sh.entro; save(); $('#modal').classList.remove('open'); refreshView(); toast(d.d ? `🎯 Obiettivo: finire entro ${esc(fData(d.d, false))}` : 'Obiettivo tolto'); },
   calIcs(){ calendarioIcs(); },
   calPag(){ calendarioPag(); },
+  plAll(){ UI.plAll = !UI.plAll; refreshView(); },
   calGo(d){ const el = document.getElementById('cal-' + d.d); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.remove('lampo'); void el.offsetWidth; el.classList.add('lampo'); } },
   calStampa(){ document.body.classList.add('stampa'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('stampa'), 500); }, 80); },
   uscSett(){ UI.tab = 'serie'; UI.back = null; if ($('#sheet').classList.contains('open')) closeSheet(); render(); scrollTo(0, 0); },
