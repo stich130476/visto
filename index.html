@@ -1673,6 +1673,7 @@ function espSheet(torna){
     ${E.p ? `<div class="seg" style="margin-top:14px"><button class="${E.k === 'tv' ? 'on' : ''}" data-act="espK" data-k="tv">📺 Serie TV</button><button class="${E.k === 'movie' ? 'on' : ''}" data-act="espK" data-k="movie">🎬 Film</button></div>
     <div class="esp-f"><span class="esp-lab">Temi</span><div class="esp-ch" id="espTemi">${ESP_TEMI.map(([k, ic, n]) => `<button class="tema ${E.kw.includes(k) ? 'on' : ''}" data-act="espT" data-k="${k}">${ic} ${n}</button>`).join('')}</div></div>
     <div class="esp-f"><span class="esp-lab">Genere</span><div class="esp-ch" id="espGen"><button class="${!E.g.length ? 'on' : ''}" data-act="espG" data-g="">Tutti</button>${G.map(g => `<button class="${E.g.includes(g.id) ? 'on' : ''}" data-act="espG" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div></div>
+    <div class="esp-f"><span class="esp-lab">Voto</span><div class="esp-ch">${[0, 6, 7, 7.5, 8].map(v => `<button class="${(E.vm || 0) === v ? 'on' : ''}" data-act="espV" data-v="${v}">${v ? '★ ' + String(v).replace('.', ',') + '+' : 'Tutti'}</button>`).join('')}</div></div>
     <div class="esp-f"><span class="esp-lab">Ordine</span><div class="esp-ch">${SORT.map(([k, n]) => `<button class="${E.s === k ? 'on' : ''}" data-act="espS" data-s="${k}">${n}</button>`).join('')}<label class="esp-nasc"><input type="checkbox" data-act="espNasc" ${E.nasc ? 'checked' : ''}><span>Nascondi quelli che ho già</span></label></div></div>
     <div id="espRes"></div>` : '<div class="hint" style="margin-top:20px">Tocca il logo di una piattaforma per vedere serie e film disponibili in abbonamento.</div>'}</div>`, torna);
   if (E.p){ if (torna && E.items.length){ espDisegna(); if (E.scroll) setTimeout(() => { $('#sheet').scrollTop = E.scroll; }, 60); } else espCarica(true); }
@@ -1691,9 +1692,10 @@ async function espCarica(nuovo){
     if (gr.length === 1) q.with_keywords = gr[0].join('|');
     if (gr.length > 1){ E.gr = gr; } else E.gr = null;
   } else E.gr = null;
+  if (E.vm){ q['vote_average.gte'] = E.vm; q['vote_count.gte'] = Math.max(q['vote_count.gte'] || 0, tv ? 50 : 100); } // 3.11: voto minimo, con abbastanza voti da essere credibile
   if (E.s === 'pop') q.sort_by = 'popularity.desc';
-  else if (E.s === 'voto'){ q.sort_by = 'vote_average.desc'; q['vote_count.gte'] = E.basso ? (tv ? 10 : 30) : tv ? 100 : 300; }
-  else { q.sort_by = tv ? 'first_air_date.desc' : 'primary_release_date.desc'; q[tv ? 'first_air_date.lte' : 'primary_release_date.lte'] = t; q['vote_count.gte'] = 5; }
+  else if (E.s === 'voto'){ q.sort_by = 'vote_average.desc'; q['vote_count.gte'] = Math.max(q['vote_count.gte'] || 0, E.basso ? (tv ? 10 : 30) : tv ? 100 : 300); }
+  else { q.sort_by = tv ? 'first_air_date.desc' : 'primary_release_date.desc'; q[tv ? 'first_air_date.lte' : 'primary_release_date.lte'] = t; q['vote_count.gte'] = Math.max(q['vote_count.gte'] || 0, 5); }
   try {
     if (E.gr){ // 3.10: più temi = titoli che li hanno tutti (incrocio fino a 100 titoli per tema)
       const per = await Promise.all(E.gr.map(async ids => { const l = []; let tot = 0;
@@ -3800,6 +3802,7 @@ const A = {
   espG(d){ const E = UI.esp, g = +d.g; E.g = !g ? [] : E.g.includes(g) ? E.g.filter(x => x !== g) : [...E.g, g]; document.querySelectorAll('#espGen button').forEach(b => b.classList.toggle('on', +b.dataset.g ? E.g.includes(+b.dataset.g) : !E.g.length)); espCarica(true); },
   espT(d){ const E = UI.esp; E.kw = E.kw.includes(d.k) ? E.kw.filter(x => x !== d.k) : [...E.kw, d.k]; document.querySelectorAll('#espTemi button').forEach(b => b.classList.toggle('on', E.kw.includes(b.dataset.k))); espCarica(true); },
   espSolo(d){ const E = UI.esp; E.kw = [d.k]; document.querySelectorAll('#espTemi button').forEach(b => b.classList.toggle('on', E.kw.includes(b.dataset.k))); espCarica(true); },
+  espV(d){ UI.esp.vm = +d.v; document.querySelectorAll('[data-act="espV"]').forEach(b => b.classList.toggle('on', +b.dataset.v === UI.esp.vm)); espCarica(true); },
   espS(d){ UI.esp.s = d.s; document.querySelectorAll('[data-act="espS"]').forEach(b => b.classList.toggle('on', b.dataset.s === d.s)); espCarica(true); },
   espNasc(d, el){ UI.esp.nasc = el.checked; espDisegna(); },
   espAltri(){ espCarica(false); },
