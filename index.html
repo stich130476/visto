@@ -2177,7 +2177,8 @@ function renderIo(){
     <div class="set"><div class="l"><b>Aspetto</b><small>${PC.matches ? 'Giorno, notte o automatico: sul computer notte dalle 19 alle 7' : 'Giorno, notte o automatico come il dispositivo'}</small></div><div class="theme3">${[['auto','Auto'],['light','☀︎ Giorno'],['dark','☾ Notte']].map(([v, l]) => `<button class="${(C.theme || 'auto') === v ? 'on' : ''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="set"><div class="l"><b>Notifiche</b><small>${esc(statoNotifiche().t)}</small></div><button class="btn small ${statoNotifiche().ok ? 'ghost' : ''}" data-act="push">${statoNotifiche().ok ? 'Riattiva' : '🔔 Attiva'}</button></div>
     <div class="set"><div class="l"><b>App di musica</b><small>Dove si aprono i brani delle colonne sonore</small></div><button class="btn small ghost" data-act="musicaApri">${esc(musica()[0])} ›</button></div>
-    <div class="set"><div class="l"><b>Suoni delle feste</b><small>Pop-corn e medaglie quando conquisti un traguardo (rispettano il silenzioso)</small></div><button class="sw ${C.suoni !== false ? 'on' : ''}" data-act="toggleSuoni" aria-label="Suoni"></button></div>
+    <div class="set"><div class="l"><b>Suoni delle feste</b><small>Pop-corn e medaglie quando conquisti un traguardo</small></div><button class="btn ghost" style="margin:0 10px 0 0;padding:7px 14px;font-size:13px" data-act="provaFeste">▶︎ Prova</button><button class="sw ${C.suoni !== false ? 'on' : ''}" data-act="toggleSuoni" aria-label="Suoni"></button></div>
+    ${C.suoni !== false ? `<div class="set"><div class="l"><b>Suona anche col silenzioso</b><small>Solo per i pochi secondi della festa (la musica in corso potrebbe fermarsi un attimo)</small></div><button class="sw ${C.suoniSil !== false ? 'on' : ''}" data-act="toggleSuoniSil" aria-label="Silenzioso"></button></div>` : ''}
     <div class="set"><div class="l"><b>Intro all'avvio</b><small>Il collage di locandine quando apri l'app</small></div><button class="sw ${C.intro ? 'on' : ''}" data-act="toggleIntro" aria-label="Intro"></button></div>
     <div class="set"><div class="l"><b>Modalità archivio</b><small>Attivala mentre inserisci serie e film visti in passato: non falseranno le statistiche di oggi</small></div><button class="sw ${C.archivio ? 'on' : ''}" data-act="toggleArch" aria-label="Archivio"></button></div>
     <div class="set"><div class="l"><b>Novità</b><small>${D.lastCheck ? 'Ultimo controllo ' + new Date(D.lastCheck).toLocaleString('it-IT', {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Mai controllato'} · automatico ogni settimana</small></div><button class="btn small ghost" data-act="checkNews">Controlla</button></div>
@@ -2964,7 +2965,9 @@ async function anteprima(k, id, keep){
 /* ---------- 3.15: SUONI DELLE FESTE (generati al momento, nessun file da scaricare) ---------- */
 const suono = (() => {
   let ac = null, out = null, rumore = null;
-  const pronto = () => C.suoni !== false && ac && ac.state === 'running';
+  let ripristino = null;
+  const sessione = () => { try { if (C.suoniSil === false || !navigator.audioSession) return; navigator.audioSession.type = 'playback'; clearTimeout(ripristino); ripristino = setTimeout(() => { try { navigator.audioSession.type = 'auto'; } catch(e){} }, 4500); } catch(e){} };
+  const pronto = () => { if (C.suoni === false || !ac) return false; sessione(); if (ac.state !== 'running') ac.resume(); return ac.state === 'running' || ac.state === 'suspended'; };
   const sblocca = () => { if (C.suoni === false) return; try {
     if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .55; out.connect(comp); comp.connect(ac.destination);
       rumore = ac.createBuffer(1, ac.sampleRate * .08, ac.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
@@ -4031,6 +4034,9 @@ const A = {
   theme(d){ C.theme = d.v; saveCfg(); applyTheme(); render(); },
   toggleIntro(){ C.intro = !C.intro; saveCfg(); render(); },
   toggleSuoni(){ C.suoni = C.suoni === false; saveCfg(); render(); if (C.suoni) suono.medaglia(1); },
+  toggleSuoniSil(){ C.suoniSil = C.suoniSil === false; saveCfg(); render(); },
+  provaFeste(){ suono.sblocca(); UI.medDopo = {n:3, m:new Date().getMonth(), y:new Date().getFullYear(), nome:new Date().toLocaleDateString('it-IT', {month:'long'}), anno:new Date().getFullYear(), k:'prova', fatte:['🎞️ Sfida di esempio', '🌈 Un\'altra sfida', '📺 La terza sfida']};
+    festa([{ic:'🍿', t:'Festa di esempio', s:'così festeggia Visto! quando conquisti un traguardo'}], 'Prova'); },
   async saveTmdb(){
     C.tmdb = $('#tmdbKey').value.trim(); saveCfg();
     if (!C.tmdb) return toast('Chiave rimossa');
