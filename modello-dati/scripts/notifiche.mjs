@@ -99,8 +99,7 @@ for (const c of collane){
 // 3) Film in lista: uscita al cinema oggi e arrivo in streaming
 // streaming vero = abbonamento + gratis + gratis con pubblicità (mai noleggio o acquisto); nomi brevi come nell'app
 // (2.91: "con pubblicità" o "Amazon Channel" non contano come piattaforme nuove)
-const ABBO = /netflix|prime video|disney/i;
-const nomeP = n => String(n || '').replace(/ (with|con) (Ads|pubblicità)$/i, '').replace(/ Amazon Channel$/i, '').replace(/^Amazon Prime Video$/i, 'Prime Video').replace(/^Disney Plus$/i, 'Disney+').replace(/^Paramount Plus$/i, 'Paramount+').replace(/^Apple TV( Store|\+)?$/i, 'Apple TV').replace(/^Amazon Video$/i, 'Amazon').replace(/ Standard$| Basic$/i, '');
+const nomeP = n => String(n || '').replace(/ (with|con) (Ads|pubblicità)$/i, '').replace(/ Amazon Channel$/i, '').replace(/^Amazon Prime Video$/i, 'Prime Video').replace(/^Disney Plus$/i, 'Disney+').replace(/^Paramount Plus$/i, 'Paramount+').replace(/^Apple TV( Store|\+)?$/i, 'Apple TV').replace(/^Amazon Video$/i, 'Amazon').replace(/ Standard$| Basic$/i, '').replace(/^Rai ?Play$/i, 'RaiPlay').replace(/^Now( TV)?$/i, 'NOW').replace(/^Mediaset ?Infinity$/i, 'Mediaset Infinity');
 const primoGiro = stato.provV !== 2; // primo giro con le piattaforme gratuite: si aggiorna l'elenco senza avvisi
 if (dati.tmdbKey){
   for (const m of Object.values(dati.movies || {})){
@@ -115,11 +114,11 @@ if (dati.tmdbKey){
     const it = d['watch/providers']?.results?.IT || {};
     const flat = [...new Set(['flatrate', 'free', 'ads'].flatMap(k => (it[k] || []).map(p => nomeP(p.provider_name))))];
     const prima = stato.prov[m.id] ? [...new Set(stato.prov[m.id].map(nomeP))] : null;
-    const nuovi = prima && !primoGiro ? flat.filter(p => !prima.includes(p)).sort((a, b) => ABBO.test(b) - ABBO.test(a)) : [];
+    const nuovi = prima && !primoGiro ? flat.filter(p => !prima.includes(p)) : [];
     const tolta = prima ? prima.find(p => !flat.includes(p)) : null;
     if (stato.init && tolta && !flat.length) msgs.push({id: `gone-${m.id}-${tolta}`, tag: `gone-${m.id}`, title: `Non più disponibile: ${d.title}`, body: `Non è più su ${tolta}. Era nella tua lista "Da vedere"`});
-    if (stato.init && nuovi.length) msgs.push({id: `str-${m.id}-${nuovi[0]}`, tag: `str-${m.id}`, title: ABBO.test(nuovi[0]) ? `Ora su ${nuovi[0]}: ${d.title}` : `Ora in streaming: ${d.title}`,
-      body: ABBO.test(nuovi[0]) ? `È nel tuo abbonamento${nuovi.length > 1 ? ' (anche su ' + nuovi.slice(1).join(', ') + ')' : ''} 🍿` : `Disponibile su ${nuovi.join(', ')} 🍿`});
+    if (stato.init && nuovi.length) msgs.push({id: `str-${m.id}-${nuovi[0]}`, tag: `str-${m.id}`, title: nuovi.length === 1 ? `Ora su ${nuovi[0]}: ${d.title}` : `Ora in streaming: ${d.title}`,
+      body: nuovi.length === 1 ? 'Era nella tua lista "Da vedere" 🍿' : `Disponibile su ${nuovi.join(', ')} 🍿`}); // tutte le piattaforme alla pari
     stato.prov[m.id] = flat;
   }
   stato.provV = 2;
