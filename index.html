@@ -1276,7 +1276,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.15';
+const VERSIONE = '3.16';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2973,10 +2973,24 @@ const suono = (() => {
       rumore = ac.createBuffer(1, ac.sampleRate * .08, ac.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
     if (ac.state !== 'running') ac.resume();
   } catch(e){} };
-  const pop = t => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = rumore; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2600; f.Q.value = 1.4 + Math.random() * 2;
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9 + Math.random() * .7, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .06 + Math.random() * .05);
-    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + .15); };
+  // 3.16: chicco vero = schiocco secco (rumore, niente nota) + "tump" grave che scende + panoramica a caso
+  const pop = (t, forza = 1) => { const pan = ac.createStereoPanner ? ac.createStereoPanner() : null; if (pan) pan.pan.value = Math.random() * 1.6 - .8;
+    const dst = pan || out; if (pan) pan.connect(out);
+    const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = rumore; s.playbackRate.value = .7 + Math.random() * .8; hp.type = 'highpass'; hp.frequency.value = 350 + Math.random() * 400; lp.type = 'lowpass'; lp.frequency.value = 2500 + Math.random() * 3500; lp.Q.value = .5;
+    const v = (.55 + Math.random() * .6) * forza, d = .012 + Math.random() * .022;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .0015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(dst); s.start(t); s.stop(t + .1);
+    const o = ac.createOscillator(), go = ac.createGain(), f0 = 260 + Math.random() * 260;
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * .45, t + .03);
+    go.gain.setValueAtTime(.0001, t); go.gain.exponentialRampToValueAtTime(v * .55, t + .002); go.gain.exponentialRampToValueAtTime(.0001, t + .035 + Math.random() * .02);
+    o.connect(go); go.connect(dst); o.start(t); o.stop(t + .08); };
+  // sfrigolio dell'olio, sotto a tutto
+  const sfrigola = (t, dur) => { const n = ac.sampleRate * dur, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .08 ? 1 : .25);
+    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = .6;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .25); g.gain.setValueAtTime(.05, t + dur - .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(bp); bp.connect(g); g.connect(out); s.start(t); s.stop(t + dur); };
   const campana = (f, t, dur = 1.6, vol = .35, tipo = 'sine') => { [[1, 1], [2.76, .35], [5.4, .12]].forEach(([k, v]) => {
     const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f * k;
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur * (k === 1 ? 1 : .5));
@@ -2989,8 +3003,10 @@ const suono = (() => {
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1); };
   return {
     sblocca,
-    popcorn(){ if (!pronto()) return; const t0 = ac.currentTime + .05; // scoppiettio: rado, poi fitto, poi gli ultimi chicchi
-      for (let i = 0; i < 34; i++){ const x = Math.random(); pop(t0 + (i < 6 ? x * .5 : i < 28 ? .35 + x * 1.1 : 1.3 + x * .9)); } },
+    popcorn(){ if (!pronto()) return; const t0 = ac.currentTime + .05, dur = 2.6; // pentola: pochi chicchi, raffica, ultimi chicchi
+      sfrigola(t0, dur + .3);
+      let t = t0 + .08; while (t < t0 + dur){ const x = (t - t0) / dur, ritmo = 4 + 46 * Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.15)), 2.2);
+        pop(t, .75 + Math.random() * .4); if (Math.random() < .18) pop(t + .006 + Math.random() * .01, .5); t += -Math.log(1 - Math.random()) / ritmo; } },
     medaglia(n){ if (!pronto()) return; const t = ac.currentTime + .08, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
       if (n === 1){ campana(C5, t + .45, 1.8, .4); campana(E5, t + .62, 1.8, .28); }
       if (n === 2){ [C5, E5, G5].forEach((f, i) => campana(f, t + .4 + i * .16, 1.6, .32)); campana(C6, t + .95, 2.2, .3); [2093, 2637, 3136].forEach((f, i) => campana(f, t + 1.2 + i * .07, .6, .08)); }
