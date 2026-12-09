@@ -1244,7 +1244,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.12';
+const VERSIONE = '3.13';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2938,6 +2938,10 @@ function controllaTraguardi(){
     festa([...(UI.troTop || []).slice(0, 3), {ic:'🏆', t:`${ora.length} traguardi`, s:'tutti quelli conquistati finora, festeggiati insieme'}], 'I tuoi traguardi'); return;
   }
   const nuovi = ora.filter(b => !D.trofei.includes(b.t));
+  // 3.13: si registrano (e si festeggiano) solo dopo un tuo tocco su QUESTO dispositivo, con l'app in vista;
+  // gli aggiornamenti automatici e la sincronizzazione non "rubano" la festa. Se c'è già una festa, si aspetta il turno.
+  if (nuovi.length && (document.visibilityState !== 'visible' || !UI.tocco || Date.now() - UI.tocco > 15000)) return;
+  if (nuovi.length && $('#cele')){ clearTimeout(UI.trT); UI.trT = setTimeout(controllaTraguardi, 2500); return; }
   if (!nuovi.length){ // niente di nuovo: se è iniziato un mese, presento le sue sfide
     const M = UI.sf?.mese; if (M && D.sfMese !== M.k && !$('#cele')){ D.sfMese = M.k; save(); festa(M.sfide.map(x => ({ic:x.ic, t:x.t, s:x.sub})).reverse(), `Le sfide di ${M.nome}`, 'Accetto la sfida!'); }
     return;
@@ -3980,6 +3984,7 @@ const A = {
 };
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
+  UI.tocco = Date.now(); // 3.13: i traguardi si festeggiano solo sul dispositivo dove hai appena fatto qualcosa
   const f = A[el.dataset.act]; if (f){ if (el.dataset.act !== 'modalBg' && el.dataset.act !== 'openNews') ev.stopPropagation(); f(el.dataset, el, ev); }
 });
 /* iPhone/iPad (2.66): a volte iOS sposta gli elementi fissati in basso e la barra sale a metà schermo mentre si scorre.
