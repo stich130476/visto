@@ -1276,7 +1276,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.14';
+const VERSIONE = '3.15';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2177,6 +2177,7 @@ function renderIo(){
     <div class="set"><div class="l"><b>Aspetto</b><small>${PC.matches ? 'Giorno, notte o automatico: sul computer notte dalle 19 alle 7' : 'Giorno, notte o automatico come il dispositivo'}</small></div><div class="theme3">${[['auto','Auto'],['light','☀︎ Giorno'],['dark','☾ Notte']].map(([v, l]) => `<button class="${(C.theme || 'auto') === v ? 'on' : ''}" data-act="theme" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div class="set"><div class="l"><b>Notifiche</b><small>${esc(statoNotifiche().t)}</small></div><button class="btn small ${statoNotifiche().ok ? 'ghost' : ''}" data-act="push">${statoNotifiche().ok ? 'Riattiva' : '🔔 Attiva'}</button></div>
     <div class="set"><div class="l"><b>App di musica</b><small>Dove si aprono i brani delle colonne sonore</small></div><button class="btn small ghost" data-act="musicaApri">${esc(musica()[0])} ›</button></div>
+    <div class="set"><div class="l"><b>Suoni delle feste</b><small>Pop-corn e medaglie quando conquisti un traguardo (rispettano il silenzioso)</small></div><button class="sw ${C.suoni !== false ? 'on' : ''}" data-act="toggleSuoni" aria-label="Suoni"></button></div>
     <div class="set"><div class="l"><b>Intro all'avvio</b><small>Il collage di locandine quando apri l'app</small></div><button class="sw ${C.intro ? 'on' : ''}" data-act="toggleIntro" aria-label="Intro"></button></div>
     <div class="set"><div class="l"><b>Modalità archivio</b><small>Attivala mentre inserisci serie e film visti in passato: non falseranno le statistiche di oggi</small></div><button class="sw ${C.archivio ? 'on' : ''}" data-act="toggleArch" aria-label="Archivio"></button></div>
     <div class="set"><div class="l"><b>Novità</b><small>${D.lastCheck ? 'Ultimo controllo ' + new Date(D.lastCheck).toLocaleString('it-IT', {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Mai controllato'} · automatico ogni settimana</small></div><button class="btn small ghost" data-act="checkNews">Controlla</button></div>
@@ -2960,6 +2961,44 @@ async function anteprima(k, id, keep){
     ${uniSlot(film ? 'movie' : 'tv', +id)}
   </div>`, keep);
 }
+/* ---------- 3.15: SUONI DELLE FESTE (generati al momento, nessun file da scaricare) ---------- */
+const suono = (() => {
+  let ac = null, out = null, rumore = null;
+  const pronto = () => C.suoni !== false && ac && ac.state === 'running';
+  const sblocca = () => { if (C.suoni === false) return; try {
+    if (!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .55; out.connect(comp); comp.connect(ac.destination);
+      rumore = ac.createBuffer(1, ac.sampleRate * .08, ac.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+    if (ac.state !== 'running') ac.resume();
+  } catch(e){} };
+  const pop = t => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = rumore; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2600; f.Q.value = 1.4 + Math.random() * 2;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.9 + Math.random() * .7, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .06 + Math.random() * .05);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + .15); };
+  const campana = (f, t, dur = 1.6, vol = .35, tipo = 'sine') => { [[1, 1], [2.76, .35], [5.4, .12]].forEach(([k, v]) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f * k;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur * (k === 1 ? 1 : .5));
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .1); }); };
+  const ottone = (f, t, dur, vol = .16) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), f1 = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 1.003; f1.type = 'lowpass'; f1.frequency.setValueAtTime(900, t); f1.frequency.linearRampToValueAtTime(2600, t + .12);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .05); g.gain.setValueAtTime(vol, t + dur - .12); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(f1); o2.connect(f1); f1.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05); };
+  const timpano = t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(55, t + .5);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.6, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1); };
+  return {
+    sblocca,
+    popcorn(){ if (!pronto()) return; const t0 = ac.currentTime + .05; // scoppiettio: rado, poi fitto, poi gli ultimi chicchi
+      for (let i = 0; i < 34; i++){ const x = Math.random(); pop(t0 + (i < 6 ? x * .5 : i < 28 ? .35 + x * 1.1 : 1.3 + x * .9)); } },
+    medaglia(n){ if (!pronto()) return; const t = ac.currentTime + .08, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
+      if (n === 1){ campana(C5, t + .45, 1.8, .4); campana(E5, t + .62, 1.8, .28); }
+      if (n === 2){ [C5, E5, G5].forEach((f, i) => campana(f, t + .4 + i * .16, 1.6, .32)); campana(C6, t + .95, 2.2, .3); [2093, 2637, 3136].forEach((f, i) => campana(f, t + 1.2 + i * .07, .6, .08)); }
+      if (n === 3){ timpano(t + .05); timpano(t + .55);
+        [[C5, 0, .22], [E5, .2, .22], [G5, .4, .22], [C6, .6, 1.5]].forEach(([f, d, l]) => ottone(f, t + .7 + d, l));
+        [C5, E5, G5].forEach(f => ottone(f / 2, t + 1.3, 1.1, .08)); timpano(t + 1.3);
+        for (let i = 0; i < 9; i++) campana(1568 * Math.pow(1.122, i), t + 1.5 + i * .06, .7, .07); campana(C6, t + 2.2, 2.6, .22); }
+    }
+  };
+})();
+
 // 3.14: la medaglia del mese entra in scena; più è preziosa, più la festa è grande (bronzo → argento → oro)
 function medShow(M){
   if ($('#medShow')) return;
@@ -2973,7 +3012,7 @@ function medShow(M){
       <div class="ms-fatte">${M.fatte.map(f => `<span>✓ ${esc(f)}</span>`).join('')}</div>
       ${n < 3 ? `<small>${n === 1 ? 'Ancora 2 sfide per l\'oro' : 'Ancora 1 sfida per l\'oro!'}</small>` : '<small>Hai completato tutte e tre le sfide del mese</small>'}
       <button class="btn" data-act="medOk">${n === 3 ? 'Evviva!' : 'Che bello!'}</button></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); suono.medaglia(n);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const W = innerWidth, H = innerHeight, COL = n === 3 ? ['#ffd76a', '#f5b83d', '#fff1b8', '#e8a23a'] : n === 2 ? ['#e9eef5', '#b9c3d1', '#ffffff', '#9aa6b8'] : ['#e0a073', '#c47a4a', '#f3c9a4'];
@@ -3023,7 +3062,7 @@ function festa(nuovi, titolo, tasto){
   el.innerHTML = `<div class="ccard"><div class="tic">${b.ic}</div><div class="lab">${titolo || (b.oro === 2 ? 'Premio Visto! dell\'anno' : b.oro ? 'Mese tutto d\'oro!' : nuovi.length > 1 ? nuovi.length + ' nuovi traguardi' : 'Nuovo traguardo')}</div><h3>${esc(b.t)}</h3><p>${esc(b.s)}</p>
     ${altri.length ? `<div class="alt">${altri.map(a => `<span>${a.ic} <b>${esc(a.t)}</b> · ${esc(a.s)}</span>`).join('')}</div>` : ''}
     <button class="btn" data-act="celeOk">${tasto || 'Che bello!'}</button><button class="lnk" data-act="celeVedi">Vedi tutti i traguardi ›</button></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); suono.popcorn();
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const W = innerWidth, H = innerHeight, COL = ['#ff5e62', '#ff9a4d', '#ffc857', '#7d6bff', '#22b8aa'];
@@ -3991,6 +4030,7 @@ const A = {
   push(){ attivaNotifiche(); },
   theme(d){ C.theme = d.v; saveCfg(); applyTheme(); render(); },
   toggleIntro(){ C.intro = !C.intro; saveCfg(); render(); },
+  toggleSuoni(){ C.suoni = C.suoni === false; saveCfg(); render(); if (C.suoni) suono.medaglia(1); },
   async saveTmdb(){
     C.tmdb = $('#tmdbKey').value.trim(); saveCfg();
     if (!C.tmdb) return toast('Chiave rimossa');
@@ -4051,7 +4091,7 @@ const A = {
 };
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
-  UI.tocco = Date.now(); // 3.13: i traguardi si festeggiano solo sul dispositivo dove hai appena fatto qualcosa
+  UI.tocco = Date.now(); suono.sblocca(); // 3.13: i traguardi si festeggiano solo sul dispositivo dove hai appena fatto qualcosa
   const f = A[el.dataset.act]; if (f){ if (el.dataset.act !== 'modalBg' && el.dataset.act !== 'openNews') ev.stopPropagation(); f(el.dataset, el, ev); }
 });
 /* iPhone/iPad (2.66): a volte iOS sposta gli elementi fissati in basso e la barra sale a metà schermo mentre si scorre.
