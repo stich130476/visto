@@ -1152,6 +1152,9 @@ a.cal-r{color:inherit;text-decoration:none}
 .rb.cal{color:#ff8a55}
 .rb.cal svg{width:24px;height:24px}
 @media (min-width:700px){.top{height:60px}.brand{font-size:28px}.brand svg{width:36px;height:36px}.rb{width:48px;height:48px}}
+/* 3.04: sezioni nella finestra di un traguardo */
+.tro-sez{display:flex;flex-direction:column;gap:2px;margin:14px 2px 6px}
+.tro-sez b{font:700 16px var(--serif)}.tro-sez small{font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -1191,7 +1194,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.03';
+const VERSIONE = '3.04';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2859,9 +2862,23 @@ function troModal(d){
       const gg = [...new Set([...datati.map(x => giornoDi(x.ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
       let best = [0, 0], st = 0; for (let i = 1; i <= gg.length; i++){ if (i === gg.length || new Date(gg[i]) - new Date(gg[i - 1]) !== 864e5){ if (i - st > best[1] - best[0]) best = [st, i]; st = i; } }
       const n = best[1] - best[0];
-      tx = n ? `La tua serie più lunga: <b>${n} giorn${n === 1 ? 'o' : 'i'} di fila</b>, dal ${fData(gg[best[0]])} al ${fData(gg[best[1] - 1])}.${ok ? '' : ` Per questo traguardo ne servono ${g}.`}` : 'Ancora nessuna visione con la data.';
-      if (n){ const dentro = new Set(gg.slice(best[0], best[1])), seri = {}; datati.forEach(x => { if (dentro.has(giornoDi(x.ts))) seri[x.sh.id] = (seri[x.sh.id] || 0) + 1; });
-        Object.entries(seri).sort((a, b) => b[1] - a[1]).slice(0, 6).forEach(([id, c]) => rows.push(rS(D.series[id], `${c} episod${c === 1 ? 'io' : 'i'} in quei giorni`))); } break; }
+      // 3.04: prima la serie in corso (che arriva a oggi o a ieri), poi il record; per ogni periodo cosa hai guardato
+      const oggiG = oggi(), ieriG = addDays(oggiG, -1), fine = gg.includes(oggiG) ? oggiG : gg.includes(ieriG) ? ieriG : null;
+      let k = 0; if (fine){ let x = fine; while (gg.includes(x)){ k++; x = addDays(x, -1); } }
+      const elenco = giorni => { const dentro = new Set(giorni), seri = {};
+        datati.forEach(x => { if (dentro.has(giornoDi(x.ts))) (seri[x.sh.id] = seri[x.sh.id] || []).push(x.ts); });
+        Object.entries(seri).sort((a, b) => b[1].length - a[1].length).slice(0, 6).forEach(([id, l]) => rows.push(rS(D.series[id], `${l.length} episod${l.length === 1 ? 'io' : 'i'} · ${[...new Set(l.map(giornoDi))].sort().map(d => fData(d, false)).join(', ')}`)));
+        seen.filter(m => m.seenAt && dentro.has(m.seenAt)).slice(0, 4).forEach(m => rows.push(rM(m, `film · ${fData(m.seenAt, false)}`))); };
+      const dal = x => { const f = fData(x, false); return (/^(8|11) /.test(f) ? "dall'" : 'dal ') + f; }, dalA = x => { const f = fData(x); return (/^(8|11) /.test(f) ? "dall'" : 'dal ') + f; };
+      const sez = (t, sub) => `<div class="tro-sez"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+      if (k){ const da = addDays(fine, -(k - 1));
+        tx = `<b>In corso: ${k} giorn${k === 1 ? 'o' : 'i'} di fila</b>, ${dal(da)} ${fine === oggiG ? 'a oggi' : 'a ieri'}.${ok ? '' : ` Per ${esc(d.t)} ne mancano <b>${Math.max(0, g - k)}</b>.`}${fine === ieriG ? ' Guarda qualcosa oggi per non interrompere la serie.' : ''}`;
+        rows.push(sez('Cosa hai guardato in questi giorni')); elenco(Array.from({length:k}, (_, i) => addDays(da, i))); }
+      else tx = `Nessuna serie in corso: guarda un episodio o un film oggi per iniziarne una${ok ? '' : ` e arrivare a ${g} giorni di fila`}.`;
+      if (n && !(k && gg[best[1] - 1] === fine && n === k)){
+        rows.push(sez(`Il tuo record: ${n} giorn${n === 1 ? 'o' : 'i'} di fila`, `${dalA(gg[best[0]])} al ${fData(gg[best[1] - 1])} · ecco cosa avevi guardato`)); elenco(gg.slice(best[0], best[1])); }
+      else if (n && k) tx += ' È anche il tuo record!';
+      break; }
     case 'Commenti': {
       const l = [...ss.filter(sh => sh.notes).map(sh => ['s', sh]), ...seen.filter(m => m.comment).map(m => ['m', m])];
       tx = `Hai scritto <b>${l.length} commenti</b>${ok ? '' : `: ne mancano ${g - l.length}`}.`;
