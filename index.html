@@ -782,7 +782,7 @@ html[data-theme=light] .amenu button.red{color:#c3352c}
 html[data-theme=light] .ynav button{background:rgba(70,45,30,.08)}
 html[data-theme=light] .ynav button.on{background:var(--grad);color:#2a0d05;box-shadow:0 4px 14px rgba(255,120,60,.3)}
 .ynav button.on{background:var(--grad);color:#2a0d05}
-.tfh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.tfh{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .tfh span{font-weight:700;font-size:14px}.tfh em{font-style:normal;font-size:12px;color:var(--mut)}
 .tpath{display:flex;align-items:center;overflow-x:auto;margin:0 -16px;padding:4px 16px 6px;scrollbar-width:none}
 .tpath::-webkit-scrollbar{display:none}
@@ -1191,7 +1191,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.02';
+const VERSIONE = '3.03';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1894,6 +1894,8 @@ function renderIo(){
   const allTs = []; ss.forEach(sh => Object.values(sh.watched).forEach(ts => { if (ts > 1e11) allTs.push(ts); }));
   const giorni = [...new Set([...allTs.map(ts => giornoDi(ts)), ...seen.filter(m => m.seenAt).map(m => m.seenAt)])].sort();
   let streak = 0, run = 0; for (let i = 0; i < giorni.length; i++){ run = i && (new Date(giorni[i]) - new Date(giorni[i - 1])) === 864e5 ? run + 1 : 1; streak = Math.max(streak, run); }
+  // 3.03: la serie di giorni in corso (arriva a oggi o a ieri): la usano Bacheca e "il più vicino"; i traguardi si conquistano col record
+  let incorso = 0; { let g = oggi(); if (!giorni.includes(g)) g = addDays(g, -1); while (giorni.includes(g)){ incorso++; g = addDays(g, -1); } }
   const filmNotte = m => m.seenTs && m.seenAt && giornoDi(m.seenTs) === m.seenAt && new Date(m.seenTs).getHours() < 5;
   const notturno = allTs.some(ts => { const h = new Date(ts).getHours(); return h >= 0 && h < 5; }) || seen.some(filmNotte);
   const puntuale = ss.some(sh => sh.eps.some(e => { const ts = sh.watched[e.i]; return ts > 1e11 && e.d && giornoDi(ts) === e.d; }));
@@ -1919,7 +1921,7 @@ function renderIo(){
     ['🎬','Film visti', scala(seen.length, [[10,'🎬','Cinefilo'],[50,'🎞️','Cineteca'],[100,'🍿','Cinema d\'essai'],[250,'🎥','Palma d\'oro']], g => `${g} film`)],
     ['❤️','Una serie del cuore', scala(maxSerie, [[100,'❤️','Fedelissimo']], g => `${g} episodi di una serie`)],
     ['🏃','Maratone', [T('🏃','Maratoneta','6 episodi in un giorno',marN,6), T('⚡','Binge-watcher','10 episodi in un giorno',marN,10)]],
-    ['🔥','Costanza', [T('🔥','Abitudinario','7 giorni di fila',streak,7), T('🗓️','Mese da record','30 giorni di fila',streak,30)]],
+    ['🔥','Costanza', [[7,'🔥','Abitudinario','7 giorni di fila'], [30,'🗓️','Mese da record','30 giorni di fila']].map(([g, ic, t, sub]) => [ic, t, sub, streak >= g, streak >= g ? streak : incorso, g])],
     ['✍️','Commenti', scala(commenti, [[10,'✍️','Critico'],[30,'📝','Recensore'],[100,'📚','Penna d\'oro']], g => `${g} commenti`)],
     ['🥇','Medaglie d\'oro', scala(medagliere(sfide()).ori, [[1,'🥇','Primo oro'],[3,'🏅','Tris d\'oro'],[6,'🎖️','Semestre d\'oro'],[12,'👑','Anno d\'oro']], g => `${g} mes${g === 1 ? 'e' : 'i'} tutto d'oro`)],
     ['🌍','Varietà', [T('🌍','Esploratore','6 generi diversi',generi,6), T('🧭','Onnivoro','tutti i 10 generi',generi,10)]]];
@@ -1935,8 +1937,6 @@ function renderIo(){
   const GG = {'Episodi visti':r => r / epG, 'Serie complete':r => r * 20, 'Film visti':r => r / filmG, 'Una serie del cuore':r => r / Math.max(epG / 3, .05), 'Maratone':() => 7, 'Costanza':r => r,
     'Commenti':r => r * 2, "Medaglie d'oro":r => r * 30, 'Varietà':r => r * 10, 'Pignolo':r => r, 'Cinque stelle':r => r * 10, 'Dodici mesi di fila':r => r * 30, 'Anno pieno':r => r * 30};
   const RITMO = new Set(['Episodi visti', 'Film visti', 'Una serie del cuore']);
-  // la costanza si conta dalla serie di giorni in corso (che arriva a oggi o a ieri), non dal record
-  let incorso = 0; { let g = oggi(); if (!giorni.includes(g)) g = addDays(g, -1); while (giorni.includes(g)){ incorso++; g = addDays(g, -1); } }
   GG['Costanza'] = (r, b) => b[5] - incorso;
   UI.vicino = [...FAM.map(([, fn, it]) => { const b = it.find(x => !x[3]); return b && b[5] > 1 && [b, fn]; }).filter(Boolean), ...SINGLE.filter(b => !b[3] && b[5] > 1).map(b => [b, b[1]])]
     .map(([b, k]) => ({b, k, g:(GG[k] || (r => r * 7))(b[5] - b[4], b)})).sort((a, b) => a.g - b.g)[0] || null;
@@ -1947,7 +1947,7 @@ function renderIo(){
   const sync = C.ghToken && C.ghUser ? (C.syncErr ? `<span class="stat-ko">Errore: ${esc(C.syncErr)}</span>` : C.lastSync ? `<span class="stat-ok">Sincronizzato ${new Date(C.lastSync).toLocaleString('it-IT', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>` : 'Non ancora sincronizzato') : 'Non attiva';
   UI.bacheca = `<div class="box"><h4>Traguardi · ${BADGE.filter(b => b[3]).length} di ${BADGE.length}</h4>
     <div class="tfams">${FAM.map(([fi, fn, items]) => { const done = items.filter(b => b[3]).length, nx = items.findIndex(b => !b[3]);
-      return `<div class="tfam"><div class="tfh"><span>${fi} ${fn}</span><em>livello ${done} di ${items.length}</em></div><div class="tpath">${items.map(([ic, t, sub, ok, cur, goal], i) => `${i ? `<div class="tlink ${ok ? 'on' : ''}"></div>` : ''}<button class="tier ${ok ? 'done' : i === nx ? 'next' : 'lock'}" data-act="troDet" data-f="${esc(fn)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><b>${t}</b><small>${sub}</small>${i === nx && goal > 1 ? `<span class="bar"><i style="width:${Math.min(100, cur / goal * 100)}%"></i></span><small class="tp">${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</small>` : ''}</button>`).join('')}</div></div>`; }).join('')}
+      return `<div class="tfam"><div class="tfh"><span>${fi} ${fn}</span><em>${fn === 'Costanza' ? `<b style="color:var(--a2)">in corso: ${plur(incorso, 'giorno', 'giorni')} di fila</b> · record ${streak} · ` : ''}livello ${done} di ${items.length}</em></div><div class="tpath">${items.map(([ic, t, sub, ok, cur, goal], i) => `${i ? `<div class="tlink ${ok ? 'on' : ''}"></div>` : ''}<button class="tier ${ok ? 'done' : i === nx ? 'next' : 'lock'}" data-act="troDet" data-f="${esc(fn)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><b>${t}</b><small>${sub}</small>${i === nx && goal > 1 ? `<span class="bar"><i style="width:${Math.min(100, cur / goal * 100)}%"></i></span><small class="tp">${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</small>` : ''}</button>`).join('')}</div></div>`; }).join('')}
     </div>
     <div class="tfh" style="margin-top:14px"><span>🗓️ Sfide di ${SF.mese.nome}</span><em>${SF.mese.sfide.filter(x => x.ok).length} di 3 · ${SF.gg === 1 ? 'ultimo giorno' : `ancora ${SF.gg} giorni`}</em></div>
     <div class="msf">${SF.mese.sfide.map(x => `<button class="mcard2 ${x.ok ? 'ok' : ''}" data-act="troDet" data-f="mese:${x.id}" data-t="${esc(x.t)}" data-ic="${x.ic}" data-s="${esc(x.sub)}" data-g="${x.goal}" data-ok="${x.ok ? 1 : ''}"><i>${x.ic}${x.ok ? '<em class="ck">✓</em>' : ''}</i><b>${esc(x.t)}</b><small>${esc(x.sub)}</small><span class="bar"><i style="width:${Math.min(100, x.cur / x.goal * 100)}%"></i></span><small class="tp">${Math.min(x.cur, x.goal)}/${x.goal}</small></button>`).join('')}</div>
