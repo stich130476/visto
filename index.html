@@ -1237,7 +1237,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.07';
+const VERSIONE = '3.08';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1640,7 +1640,7 @@ async function espDati(){
   const k0 = x => x.replace(/\s+/g, '').toLowerCase(), ord = n => { const i = ESP_ORD.findIndex(x => k0(x) === k0(n)); return i < 0 ? 99 : i; };
   UI.espP = [...m.values()].sort((a, b) => ord(a.n) - ord(b.n) || a.pr - b.pr).slice(0, 28);
   const GIT = {'Action & Adventure':'Azione e avventura', 'Sci-Fi & Fantasy':'Fantascienza e fantasy', 'War & Politics':'Guerra e politica', 'Kids':'Bambini', 'News':'Notizie', 'Talk':'Talk show', 'televisione film':'Film TV', 'Televisione film':'Film TV'};
-  const tr = l => l.map(g => ({id:g.id, name:GIT[g.name] || g.name.charAt(0).toUpperCase() + g.name.slice(1)}));
+  const tr = l => l.map(g => ({id:g.id, name:GIT[g.name] || g.name.charAt(0).toUpperCase() + g.name.slice(1)})).sort((a, b) => a.name.localeCompare(b.name, 'it')); // 3.08: in ordine alfabetico
   UI.espG = {tv:tr(gt.genres), movie:tr(gm.genres)};
 }
 async function espIngresso(){
@@ -1667,7 +1667,7 @@ function espSheet(torna){
 }
 async function espCarica(nuovo){
   const E = UI.esp; if (!E || !E.p) return;
-  if (nuovo){ E.page = 0; E.items = []; E.fine = false; E.busy = false; E.basso = false; }
+  if (nuovo){ E.page = 0; E.items = []; E.fine = false; E.busy = false; E.basso = false; E.uno = false; }
   if (E.busy || E.fine) return; E.busy = true; const req = ++E.req;
   if (nuovo){ if ($('#espRes')) $('#espRes').innerHTML = '<div class="hint">Cerco…</div>'; } else { const b = $('#espAltri'); if (b) b.textContent = 'Carico…'; }
   const t = oggi(), tv = E.k === 'tv';
@@ -1677,12 +1677,14 @@ async function espCarica(nuovo){
     const gr = await Promise.all(E.kw.map(espKw)); if (req !== E.req) return;
     if (gr.some(x => !x.length)){ E.busy = false; E.items = []; E.tot = 0; E.fine = true; return espDisegna(); }
     q.with_keywords = gr.length === 1 ? gr[0].join('|') : gr.map(x => x[0]).join(',');
+    if (gr.length > 1 && E.uno) q.with_keywords = gr.flat().join('|'); // nessun titolo con tutti i temi: basta uno
   }
   if (E.s === 'pop') q.sort_by = 'popularity.desc';
   else if (E.s === 'voto'){ q.sort_by = 'vote_average.desc'; q['vote_count.gte'] = E.basso ? 10 : tv ? 30 : 50; }
   else { q.sort_by = tv ? 'first_air_date.desc' : 'primary_release_date.desc'; q[tv ? 'first_air_date.lte' : 'primary_release_date.lte'] = t; q['vote_count.gte'] = 5; }
   try {
     let r = await tmdb('/discover/' + E.k, q); if (req !== E.req) return;
+    if (E.kw.length > 1 && !E.uno && !r.total_results && q.page === 1){ const gr = await Promise.all(E.kw.map(espKw)); E.uno = true; q.with_keywords = gr.flat().join('|'); r = await tmdb('/discover/' + E.k, q); if (req !== E.req) return; }
     if (E.s === 'voto' && !r.total_results && !E.basso && q.page === 1){ q['vote_count.gte'] = 10; E.basso = true; r = await tmdb('/discover/' + E.k, q); if (req !== E.req) return; }
     E.page = r.page; E.fine = r.page >= r.total_pages; E.tot = r.total_results;
     r.results.forEach(x => { if (!E.items.some(y => y.id === x.id)) E.items.push({id:x.id, t:tv ? x.name : x.title, y:((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), v:x.vote_average, img:x.poster_path}); });
@@ -1694,7 +1696,7 @@ function espHo(E, x){ if (E.k === 'tv'){ const sh = Object.values(D.series).find
 function espDisegna(){
   const E = UI.esp, box = $('#espRes'); if (!box) return;
   const vis = E.items.map(x => ({x, h:espHo(E, x)})).filter(o => !(E.nasc && o.h));
-  box.innerHTML = (E.tot ? `<div class="esp-cnt">${E.tot.toLocaleString("it-IT")} ${E.k === 'tv' ? 'serie' : 'film'} su questa piattaforma${E.g.length || E.kw.length ? ' con i filtri scelti' : ''}</div>` : '') +
+  box.innerHTML = (E.tot ? `<div class="esp-cnt">${E.tot.toLocaleString("it-IT")} ${E.k === 'tv' ? 'serie' : 'film'} su questa piattaforma${E.g.length || E.kw.length ? ' con i filtri scelti' : ''}${E.uno ? `<br><b>Nessun ${E.k === 'tv' ? 'titolo' : 'film'} con tutti i temi insieme: ecco quelli con almeno uno.</b>` : ''}</div>` : '') +
     (vis.length ? `<div class="esp-gr">${vis.map(({x, h}) => `<div class="esp-c fadein" data-act="espVedi" data-id="${x.id}" role="button">
       <div class="esp-po">${poster(x.img ? IMG + 'w342' + x.img : '', x.t, 'pimg')}${x.v ? `<span class="esp-v">★ ${x.v.toFixed(1).replace('.', ',')}</span>` : ''}${h ? `<span class="esp-h ${h.st}">${h.st === 'vista' ? (E.k === 'tv' ? '✓ Vista' : '✓ Visto') : '✓ In lista'}</span>` : ''}</div>
       <b>${esc(x.t)}</b><small>${x.y || ''}</small>
