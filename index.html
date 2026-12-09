@@ -1191,7 +1191,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.01';
+const VERSIONE = '3.02';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1929,6 +1929,19 @@ function renderIo(){
   SF.fisse.forEach(x => SINGLE.push(T(x.ic, x.t, x.sub + x.extra, x.cur, x.goal)));
   SINGLE.sort((a, b) => b[3] - a[3]);
   const BADGE = [...FAM.flatMap(f => f[2]), ...SINGLE];
+  // 3.02: "il più vicino" = quello che raggiungerai prima al tuo ritmo degli ultimi 60 giorni (non la percentuale più alta)
+  const da60 = Date.now() - 60 * 864e5, d60 = new Date(da60).toISOString().slice(0, 10);
+  const epG = Math.max(allTs.filter(ts => ts >= da60).length / 60, .05), filmG = Math.max(seen.filter(m => m.seenAt && m.seenAt >= d60).length / 60, .01);
+  const GG = {'Episodi visti':r => r / epG, 'Serie complete':r => r * 20, 'Film visti':r => r / filmG, 'Una serie del cuore':r => r / Math.max(epG / 3, .05), 'Maratone':() => 7, 'Costanza':r => r,
+    'Commenti':r => r * 2, "Medaglie d'oro":r => r * 30, 'Varietà':r => r * 10, 'Pignolo':r => r, 'Cinque stelle':r => r * 10, 'Dodici mesi di fila':r => r * 30, 'Anno pieno':r => r * 30};
+  const RITMO = new Set(['Episodi visti', 'Film visti', 'Una serie del cuore']);
+  // la costanza si conta dalla serie di giorni in corso (che arriva a oggi o a ieri), non dal record
+  let incorso = 0; { let g = oggi(); if (!giorni.includes(g)) g = addDays(g, -1); while (giorni.includes(g)){ incorso++; g = addDays(g, -1); } }
+  GG['Costanza'] = (r, b) => b[5] - incorso;
+  UI.vicino = [...FAM.map(([, fn, it]) => { const b = it.find(x => !x[3]); return b && b[5] > 1 && [b, fn]; }).filter(Boolean), ...SINGLE.filter(b => !b[3] && b[5] > 1).map(b => [b, b[1]])]
+    .map(([b, k]) => ({b, k, g:(GG[k] || (r => r * 7))(b[5] - b[4], b)})).sort((a, b) => a.g - b.g)[0] || null;
+  if (UI.vicino){ const {g, k, b} = UI.vicino, n = Math.max(1, Math.round(g)); UI.vicino.cur = k === 'Costanza' ? incorso : b[4];
+    UI.vicino.txt = k === 'Costanza' ? (incorso ? `sei a ${incorso} di fila, ne mancano ${b[5] - incorso}` : `${b[5]} giorni di fila, a partire da oggi`) : g <= 1.5 ? 'ci sei quasi' : (n < 14 ? `circa ${n} giorni` : n < 60 ? `circa ${Math.round(n / 7)} settimane` : `circa ${Math.round(n / 30)} mesi`) + (RITMO.has(k) ? ' al tuo ritmo' : ''); }
   UI.tro = [...BADGE.filter(b => b[3]).map(b => ({ic:b[0], t:b[1], s:b[2]})), ...SF.mese.sfide.filter(x => x.ok).map(x => ({ic:x.ic, t:`${x.t} · ${SF.mese.nome} ${SF.mese.anno}`, s:'sfida del mese: ' + x.sub})), ...(() => { const M = medagliere(SF); return M.anni.filter(a => a.mesi.filter(x => x.n === 3).length >= PREMIO).map(a => ({ic:proiettore(a.y, true, 110), t:`Proiettore d'oro ${a.y}`, s:`${PREMIO} mesi d'oro nello stesso anno: il Premio Visto! è tuo`, oro:2})); })(), ...(SF.mese.sfide.every(x => x.ok) ? [{ic:medaglia(3, new Date().getMonth(), 64), t:`Medaglia d'oro · ${SF.mese.nome} ${SF.mese.anno}`, s:'tutte e tre le sfide del mese!', oro:1}] : [])];
   UI.troTop = FAM.map(f => f[2].filter(b => b[3]).pop()).filter(Boolean).map(b => ({ic:b[0], t:b[1], s:b[2]}));
   const sync = C.ghToken && C.ghUser ? (C.syncErr ? `<span class="stat-ko">Errore: ${esc(C.syncErr)}</span>` : C.lastSync ? `<span class="stat-ok">Sincronizzato ${new Date(C.lastSync).toLocaleString('it-IT', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span>` : 'Non ancora sincronizzato') : 'Non attiva';
@@ -1964,7 +1977,7 @@ function renderIo(){
   </div>
   <button class="bsum fadein" data-act="bacheca"><div class="bs-i">🏆</div><div class="bs-t"><small>La tua bacheca</small><b>${BADGE.filter(b => b[3]).length} traguardi su ${BADGE.length}</b>
     <span>Sfide di ${SF.mese.nome}: ${SF.mese.sfide.filter(x => x.ok).length} di 3 · ${(() => { const M = medagliere(SF); return `${M.ori} or${M.ori === 1 ? 'o' : 'i'}, ${M.arg} argent${M.arg === 1 ? 'o' : 'i'}, ${M.bro} bronz${M.bro === 1 ? 'o' : 'i'}`; })()}</span>
-    ${(() => { const nx = BADGE.filter(b => !b[3] && b[5] > 1).sort((a, b) => b[4] / b[5] - a[4] / a[5])[0]; return nx ? `<div class="bs-nx">Il più vicino: ${nx[0]} <b>${esc(nx[1])}</b> · ${fmtN(Math.min(nx[4], nx[5]))}/${fmtN(nx[5])}</div><div class="bar"><i style="width:${Math.min(100, nx[4] / nx[5] * 100)}%"></i></div>` : ''; })()}</div><span class="ar">›</span></button>
+    ${(() => { const nx = UI.vicino?.b; return nx ? `<div class="bs-nx">Il più vicino: ${nx[0]} <b>${esc(nx[1])}</b> · ${fmtN(Math.min(UI.vicino.cur, nx[5]))}/${fmtN(nx[5])} · <span style="color:var(--a2)">${UI.vicino.txt}</span></div><div class="bar"><i style="width:${Math.min(100, UI.vicino.cur / nx[5] * 100)}%"></i></div>` : ''; })()}</div><span class="ar">›</span></button>
   <h2 class="sec">Impostazioni</h2>
   <div class="setg">
   <div class="box">
