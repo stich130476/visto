@@ -1236,7 +1236,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.05';
+const VERSIONE = '3.06';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1617,14 +1617,17 @@ function ultimeOre(all){
 }
 /* ---------- 3.05: ESPLORA PER PIATTAFORMA ----------
    Tutto quello che c'è in Italia su una piattaforma (solo abbonamento o gratis, mai noleggio), serie o film, filtrabile per genere. Dati TMDB. */
-const ESP_NO = /Channel|with Ads|Amazon Video|Apple TV Store|Google Play|Rakuten|Chili|Microsoft|YouTube|Timvision Store|Netflix basic|Infinity Selection|Sky Store|Pluto TV Live|Plex Channel|Kanopy|fuboTV/i;
+// 3.06: fuori i negozi a noleggio e gli aggregatori (JustWatch TV…); ordine fisso pensato per l'Italia
+const ESP_NO = /Channel|with Ads|JustWatch|Store\b|Amazon Video|Google Play|Rakuten|Chili|Microsoft|YouTube|Netflix basic|Infinity Selection|Pluto TV Live|Plex Channel|Kanopy|fuboTV|Ultimate|Premium|Standard|Basic/i;
+const ESP_ORD = ['Netflix', 'Prime Video', 'Disney+', 'Apple TV', 'HBO Max', 'Paramount+', 'NOW', 'Now TV', 'Sky Go', 'RaiPlay', 'Mediaset Infinity', 'Timvision', 'Discovery+', 'discovery+', 'Crunchyroll', 'MUBI', 'Pluto TV'];
 async function espDati(){
   if (UI.espP && UI.espG) return;
   const [pt, pm, gt, gm] = await Promise.all([tmdb('/watch/providers/tv', {watch_region:'IT'}), tmdb('/watch/providers/movie', {watch_region:'IT'}), tmdb('/genre/tv/list'), tmdb('/genre/movie/list')]);
   const m = new Map();
   [...pt.results, ...pm.results].forEach(p => { const n = nomeP(p.provider_name); if (ESP_NO.test(p.provider_name)) return; const pr = p.display_priorities?.IT ?? p.display_priority ?? 99;
     const o = m.get(n); if (!o || pr < o.pr) m.set(n, {id:p.provider_id, n, l:p.logo_path, pr}); });
-  UI.espP = [...m.values()].sort((a, b) => ABBO.test(b.n) - ABBO.test(a.n) || a.pr - b.pr).slice(0, 24);
+  const k0 = x => x.replace(/\s+/g, '').toLowerCase(), ord = n => { const i = ESP_ORD.findIndex(x => k0(x) === k0(n)); return i < 0 ? 99 : i; };
+  UI.espP = [...m.values()].sort((a, b) => ord(a.n) - ord(b.n) || a.pr - b.pr).slice(0, 28);
   UI.espG = {tv:gt.genres, movie:gm.genres};
 }
 async function espIngresso(){
