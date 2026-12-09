@@ -2875,6 +2875,7 @@ function troModal(d){
         tx = `<b>In corso: ${k} giorn${k === 1 ? 'o' : 'i'} di fila</b>, ${dal(da)} ${fine === oggiG ? 'a oggi' : 'a ieri'}.${ok ? '' : ` Per ${esc(d.t)} ne mancano <b>${Math.max(0, g - k)}</b>.`}${fine === ieriG ? ' Guarda qualcosa oggi per non interrompere la serie.' : ''}`;
         rows.push(sez('Cosa hai guardato in questi giorni')); elenco(Array.from({length:k}, (_, i) => addDays(da, i))); }
       else tx = `Nessuna serie in corso: guarda un episodio o un film oggi per iniziarne una${ok ? '' : ` e arrivare a ${g} giorni di fila`}.`;
+      tx += '<br><small style="color:var(--mut)">Conta ogni giorno in cui guardi almeno un episodio o un film, di qualsiasi serie.</small>';
       if (n && !(k && gg[best[1] - 1] === fine && n === k)){
         rows.push(sez(`Il tuo record: ${n} giorn${n === 1 ? 'o' : 'i'} di fila`, `${dalA(gg[best[0]])} al ${fData(gg[best[1] - 1])} · ecco cosa avevi guardato`)); elenco(gg.slice(best[0], best[1])); }
       else if (n && k) tx += ' È anche il tuo record!';
