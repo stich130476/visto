@@ -1173,6 +1173,9 @@ a.cal-r{color:inherit;text-decoration:none}
 .esp-head small{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ff8a55}
 .esp-head h1.big{margin:0}
 .esp-ic{font-size:34px}
+.esp-loghi{display:flex;flex:none}.esp-loghi img{width:46px;height:46px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.25);border:2px solid var(--bg)}.esp-loghi img+img{margin-left:-16px}
+.esp-head h1.big.multi{font-size:24px;line-height:1.15}
+.esp-sug{font-size:12.5px;color:var(--mut);margin:12px 2px -4px}
 .esp-gic{width:58px;height:58px;border-radius:15px;display:grid;place-items:center;font-size:30px;background:var(--grad);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .esp-pl .gru i{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--grad)}
 .esp-pl.mini .gru i{width:40px;height:40px;border-radius:10px;font-size:19px}
@@ -1276,7 +1279,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.16';
+const VERSIONE = '3.17';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1661,7 +1664,10 @@ function ultimeOre(all){
 const ESP_NO = /Channel|with Ads|JustWatch|Store\b|Amazon Video|Google Play|Rakuten|Chili|Microsoft|YouTube|Netflix basic|Infinity Selection|Pluto TV Live|Plex Channel|Kanopy|fuboTV|Ultimate|Premium|Standard|Basic/i;
 // 3.11: più piattaforme insieme (ricerca unica con tutte)
 const ESP_GRUPPI = {princ:['⭐', 'Tutte le principali', 11]}; // nessuna preferenza per gli abbonamenti: tutte alla pari
-const espIds = p => { const P = UI.espP || []; if (p === 'princ') return P.slice(0, 11).map(x => x.id); return [p]; };
+const espIds = p => { const P = UI.espP || []; if (p === 'princ') return P.slice(0, 11).map(x => x.id); if (Array.isArray(p)) return p; return p ? [p] : []; };
+// 3.17: più piattaforme scelte insieme (E.p = elenco di id); nome leggibile per titoli e messaggi
+const espNome = p => { if (ESP_GRUPPI[p]) return ESP_GRUPPI[p][1].toLowerCase(); const n = espIds(p).map(id => (UI.espP || []).find(x => x.id === id)?.n).filter(Boolean);
+  return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n.at(-1) : n[0] || 'questa piattaforma'; };
 const ESP_ORD = ['Netflix', 'Prime Video', 'Disney+', 'Apple TV', 'HBO Max', 'Paramount+', 'NOW', 'Now TV', 'Sky Go', 'RaiPlay', 'Mediaset Infinity', 'Timvision', 'Discovery+', 'discovery+', 'Crunchyroll', 'MUBI', 'Pluto TV'];
 // 3.07: temi trasversali con le parole chiave di TMDB (l'horror per le serie non esiste come genere)
 const ESP_TEMI = [['horror', '👻', 'Horror', ['horror', 'supernatural horror', 'psychological horror', 'ghost', 'haunted house', 'supernatural']], ['thriller', '🔪', 'Thriller', ['thriller', 'suspense', 'psychological thriller', 'conspiracy thriller']], ['spazio', '🚀', 'Viaggi nello spazio', ['space travel', 'outer space', 'astronaut', 'space mission']],
@@ -1697,11 +1703,12 @@ async function espIngresso(){
 function espSheet(torna){
   const E = UI.esp; if (!E) return;
   UI.open = {type:'esp'};
-  const P = UI.espP || [], gru = ESP_GRUPPI[E.p], pi = gru ? {n:gru[1], ic:gru[0]} : P.find(x => x.id === E.p), G = (UI.espG || {})[E.k] || [];
+  const P = UI.espP || [], gru = ESP_GRUPPI[E.p], sel = gru ? [] : espIds(E.p), G = (UI.espG || {})[E.k] || [];
+  const pi = gru ? {n:gru[1], ic:gru[0]} : sel.length > 1 ? {multi:sel.map(id => P.find(x => x.id === id)).filter(Boolean)} : P.find(x => x.id === sel[0]);
   const SORT = [['pop', 'Più popolari'], ['voto', 'Più votati'], ['nuovi', 'Ultime uscite']];
   openSheet(`<div class="pad esp" style="padding-top:calc(var(--st) + 64px)">
-    <div class="esp-head">${pi?.ic ? `<span class="esp-gic">${pi.ic}</span>` : pi ? `<img src="${IMG}w154${pi.l}" alt="">` : '<span class="esp-ic">📺</span>'}<div><small>Esplora</small><h1 class="big">${pi ? esc(pi.n) : 'Scegli una piattaforma'}</h1></div>${E.p ? `<button class="esp-cambia" data-act="espCambia">${E.apri ? 'Chiudi ⌃' : 'Cambia ⌄'}</button>` : ''}</div>
-    <div class="esp-pl mini" ${E.p && !E.apri ? 'hidden' : ''}>${Object.entries(ESP_GRUPPI).map(([k, [ic, n]]) => `<button class="gru ${E.p === k ? 'on' : ''}" data-act="espP" data-p="${k}"><i>${ic}</i><span>${n}</span></button>`).join('')}${P.map(p => `<button class="${p.id === E.p ? 'on' : ''}" data-act="espP" data-p="${p.id}" title="${esc(p.n)}"><img src="${IMG}w92${p.l}" alt="" loading="lazy"><span>${esc(p.n)}</span></button>`).join('')}</div>
+    <div class="esp-head">${pi?.ic ? `<span class="esp-gic">${pi.ic}</span>` : pi?.multi ? `<span class="esp-loghi">${pi.multi.slice(0, 4).map(x => `<img src="${IMG}w92${x.l}" alt="">`).join('')}</span>` : pi ? `<img src="${IMG}w154${pi.l}" alt="">` : '<span class="esp-ic">📺</span>'}<div style="min-width:0"><small>Esplora${pi?.multi ? ` · ${pi.multi.length} piattaforme` : ''}</small><h1 class="big${pi?.multi ? ' multi' : ''}">${pi?.multi ? esc(espNome(E.p)) : pi ? esc(pi.n) : 'Scegli una piattaforma'}</h1></div>${E.p ? `<button class="esp-cambia" data-act="espCambia">${E.apri ? 'Chiudi ⌃' : 'Cambia ⌄'}</button>` : ''}</div>
+    ${E.apri ? '<div class="esp-sug">Tocca più piattaforme per cercare su tutte quelle scelte insieme</div>' : ''}<div class="esp-pl mini" ${E.p && !E.apri ? 'hidden' : ''}>${Object.entries(ESP_GRUPPI).map(([k, [ic, n]]) => `<button class="gru ${E.p === k ? 'on' : ''}" data-act="espP" data-p="${k}"><i>${ic}</i><span>${n}</span></button>`).join('')}${P.map(p => `<button class="${sel.includes(p.id) ? 'on' : ''}" data-act="espP" data-p="${p.id}" title="${esc(p.n)}"><img src="${IMG}w92${p.l}" alt="" loading="lazy"><span>${esc(p.n)}</span></button>`).join('')}</div>
     ${E.p ? `<div class="seg" style="margin-top:14px"><button class="${E.k === 'tv' ? 'on' : ''}" data-act="espK" data-k="tv">📺 Serie TV</button><button class="${E.k === 'movie' ? 'on' : ''}" data-act="espK" data-k="movie">🎬 Film</button></div>
     <div class="esp-f"><span class="esp-lab">Temi</span><div class="esp-ch" id="espTemi">${ESP_TEMI.map(([k, ic, n]) => `<button class="tema ${E.kw.includes(k) ? 'on' : ''}" data-act="espT" data-k="${k}">${ic} ${n}</button>`).join('')}</div></div>
     <div class="esp-f"><span class="esp-lab">Genere</span><div class="esp-ch" id="espGen"><button class="${!E.g.length ? 'on' : ''}" data-act="espG" data-g="">Tutti</button>${G.map(g => `<button class="${E.g.includes(g.id) ? 'on' : ''}" data-act="espG" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div></div>
@@ -1753,12 +1760,12 @@ function espHo(E, x){ if (E.k === 'tv'){ const sh = Object.values(D.series).find
 function espDisegna(){
   const E = UI.esp, box = $('#espRes'); if (!box) return;
   const vis = E.items.map(x => ({x, h:espHo(E, x)})).filter(o => !(E.nasc && o.h));
-  box.innerHTML = (E.tot ? `<div class="esp-cnt">${E.tot.toLocaleString("it-IT")} ${E.k === 'tv' ? 'serie' : 'film'} ${ESP_GRUPPI[E.p] ? 'su ' + ESP_GRUPPI[E.p][1].toLowerCase() : 'su questa piattaforma'}${E.g.length || E.kw.length ? ' con i filtri scelti' : ''}</div>` : '') +
+  box.innerHTML = (E.tot ? `<div class="esp-cnt">${E.tot.toLocaleString("it-IT")} ${E.k === 'tv' ? 'serie' : 'film'} ${ESP_GRUPPI[E.p] || espIds(E.p).length > 1 ? 'su ' + espNome(E.p) : 'su questa piattaforma'}${E.g.length || E.kw.length ? ' con i filtri scelti' : ''}</div>` : '') +
     (vis.length ? `<div class="esp-gr">${vis.map(({x, h}) => `<div class="esp-c fadein" data-act="espVedi" data-id="${x.id}" role="button">
       <div class="esp-po">${poster(x.img ? IMG + 'w342' + x.img : '', x.t, 'pimg')}${x.v ? `<span class="esp-v">★ ${x.v.toFixed(1).replace('.', ',')}</span>` : ''}${h ? `<span class="esp-h ${h.st}">${h.st === 'vista' ? (E.k === 'tv' ? '✓ Vista' : '✓ Visto') : '✓ In lista'}</span>` : ''}</div>
       <b>${esc(x.t)}</b><small>${x.y || ''}</small>
       ${h ? '' : `<span class="esp-addw">${E.k === 'tv' ? `<button class="add" data-act="addShow" data-src="tmdb" data-id="${x.id}">＋ In lista</button>` : `<button class="add" data-act="addMovie" data-id="${x.id}" data-s="todo">＋ Da vedere</button>`}</span>`}</div>`).join('')}</div>`
-      : E.gr && E.soli && !E.items.length ? `<div class="esp-vuoto"><b>Nessun ${E.k === 'tv' ? 'titolo' : 'film'} su ${esc(ESP_GRUPPI[E.p]?.[1].toLowerCase() || (UI.espP || []).find(p => p.id === E.p)?.n || 'questa piattaforma')} è ${E.kw.map(k => ESP_TEMI.find(t => t[0] === k)).map(t => t[1] + ' ' + t[2]).join(' e ')} insieme.</b><span>Vuoi vedere un tema alla volta?</span><div class="esp-ch">${E.soli.map(o => { const t = ESP_TEMI.find(x => x[0] === o.k); return `<button data-act="espSolo" data-k="${o.k}" ${o.tot ? '' : 'disabled'}>Solo ${t[1]} ${t[2]} (${o.tot.toLocaleString('it-IT')})</button>`; }).join('')}</div></div>`
+      : E.gr && E.soli && !E.items.length ? `<div class="esp-vuoto"><b>Nessun ${E.k === 'tv' ? 'titolo' : 'film'} su ${esc(espNome(E.p))} è ${E.kw.map(k => ESP_TEMI.find(t => t[0] === k)).map(t => t[1] + ' ' + t[2]).join(' e ')} insieme.</b><span>Vuoi vedere un tema alla volta?</span><div class="esp-ch">${E.soli.map(o => { const t = ESP_TEMI.find(x => x[0] === o.k); return `<button data-act="espSolo" data-k="${o.k}" ${o.tot ? '' : 'disabled'}>Solo ${t[1]} ${t[2]} (${o.tot.toLocaleString('it-IT')})</button>`; }).join('')}</div></div>`
       : `<div class="hint">${E.items.length ? 'Hai già tutto quello che c\'è qui 🙂' : 'Niente da mostrare con questi filtri: prova a togliere un genere o un tema, oppure «Più popolari».' + `<br><small style="opacity:.6">piattaforma ${E.p} · ${E.k} · generi ${E.g.join(',') || '-'} · temi ${E.kw.join(',') || '-'}${E.diag ? ' · ' + E.diag : ''}</small>`}</div>`) +
     (E.fine ? '' : `<button class="btn ghost esp-altri" id="espAltri" data-act="espAltri">Mostra altri</button>`);
   const b = $('#espAltri'); if (b && 'IntersectionObserver' in window){ const io = new IntersectionObserver(en => { if (en[0].isIntersecting){ io.disconnect(); espCarica(false); } }, {rootMargin:'400px'}); io.observe(b); }
@@ -3924,7 +3931,11 @@ const A = {
   calIcs(){ calendarioIcs(); },
   async espApri(d){ $('#modal').classList.remove('open'); try { await espDati(); } catch(e){ return toast('Serve la chiave TMDB per esplorare'); }
     UI.esp = Object.assign({k:UI.searchType === 'film' ? 'movie' : 'tv', g:[], kw:[], s:'pop', nasc:false, items:[], req:0}, UI.esp || {}, d.p ? {p:ESP_GRUPPI[d.p] ? d.p : +d.p, items:[], apri:false} : {apri:true}); UI.back = null; espSheet(); },
-  espP(d){ UI.esp.p = ESP_GRUPPI[d.p] ? d.p : +d.p; UI.esp.items = []; UI.esp.apri = false; espSheet(); },
+  espP(d){ const E = UI.esp; E.items = [];
+    if (ESP_GRUPPI[d.p]){ E.p = d.p; E.apri = false; return espSheet(); }
+    const id = +d.p, sel = ESP_GRUPPI[E.p] ? [] : espIds(E.p).slice(), i = sel.indexOf(id);
+    if (i >= 0) sel.splice(i, 1); else sel.push(id);
+    E.p = sel.length > 1 ? sel : sel[0] || null; E.apri = true; const sc = $('#sheet')?.scrollTop || 0; espSheet(); if ($('#sheet')) $('#sheet').scrollTop = sc; },
   espCambia(){ UI.esp.apri = !UI.esp.apri; const g = $('.esp-pl.mini'); if (g) g.hidden = !UI.esp.apri; const b = $('.esp-cambia'); if (b) b.textContent = UI.esp.apri ? 'Chiudi ⌃' : 'Cambia ⌄'; },
   espK(d){ const E = UI.esp; if (E.k === d.k) return; E.k = d.k; E.g = []; E.items = []; espSheet(); },
   espG(d){ const E = UI.esp, g = +d.g; E.g = !g ? [] : E.g.includes(g) ? E.g.filter(x => x !== g) : [...E.g, g]; document.querySelectorAll('#espGen button').forEach(b => b.classList.toggle('on', +b.dataset.g ? E.g.includes(+b.dataset.g) : !E.g.length)); espCarica(true); },
