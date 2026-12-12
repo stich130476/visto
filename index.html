@@ -655,17 +655,18 @@ ol.steps li{margin-bottom:6px}
 .cast.reg .ph2{box-shadow:0 0 0 2px var(--bg,#0e0b14),0 0 0 4px var(--a2),0 6px 16px rgba(0,0,0,.35)}
 .cast.reg small{display:block;color:var(--a2);font-weight:700;letter-spacing:.3px}
 .cast.reg small .nep{display:block;color:var(--mut2);font-weight:400;letter-spacing:0}
-.cast .ph2 img{width:100%;height:100%;object-fit:cover}
+.cast .ph2 img{width:100%;height:100%;object-fit:cover;object-position:50% 14%}
 .cast b{display:block;font-size:12.5px;line-height:1.2;font-weight:700;overflow-wrap:break-word;max-width:100%}
 .cast small{display:block;font-size:11px;color:var(--mut);line-height:1.2;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;max-width:100%}
 .phero{display:flex;gap:16px;align-items:center;padding:calc(var(--st) + 66px) 18px 6px}
 .phero .ph2{width:104px;height:104px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(145deg,#2a2140,#15111f);display:grid;place-items:center;font:700 34px var(--serif);box-shadow:0 10px 28px rgba(0,0,0,.4)}
-.phero .ph2 img{width:100%;height:100%;object-fit:cover}
+.phero .ph2 img{width:100%;height:100%;object-fit:cover;object-position:50% 14%}
 .pvita{display:flex;flex-direction:column;gap:3px;padding:10px 18px 0 22px;color:var(--mut);font-size:13.5px;line-height:1.35;letter-spacing:.1px}.pvita span:first-child{color:var(--txt);opacity:.85}
 .phero h1{font:700 28px/1.1 var(--serif)}
 .phero p{color:var(--mut);font-size:14px;margin-top:6px}
-.pc-it.dim .pst{opacity:.42;filter:saturate(.5)}
-.pc-it.dim .cap{color:var(--mut)}
+.pc-it.vis .pst{box-shadow:0 0 0 2.5px var(--a2),0 8px 20px rgba(0,0,0,.3)}
+.fgrid .pc-it{align-self:start}
+.fgrid .pc-it .cap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .pseg{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .pseg button{padding:7px 13px;border-radius:99px;font-size:13px;font-weight:700;background:var(--card);border:1px solid var(--line);color:var(--mut)}
 .pseg button.on{background:var(--grad);color:#2a0d05;border-color:transparent}
@@ -1285,7 +1286,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.20';
+const VERSIONE = '3.21';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3472,7 +3473,8 @@ const PERS = {};
 // TMDB → TVmaze per le serie che TMDB registra con un altro id (es. le antologie come Monster)
 let TMAP = load('visto-tmap') || {};
 const iniz = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-const fotoP = (path, nome) => path ? `<img src="${IMG}w185${esc(path)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">` : esc(iniz(nome));
+// 3.21: le foto TMDB sono verticali (2:3) e il viso sta nella parte alta: il cerchio inquadra lì, non al centro (si vedeva il collo e si tagliava la fronte)
+const fotoP = (path, nome, big) => path ? `<img src="${IMG}${big ? 'h632' : 'w185'}${esc(path)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">` : esc(iniz(nome));
 function castBox(key){
   const c = CAST[key];
   if (!c || !(c.l.length || c.r?.length)) return '';
@@ -3597,14 +3599,14 @@ async function personSheet(pid, seg){
     if (x.anto && x.antoN) return `<button class="pc-it fadein" data-act="antoOpen" data-n="${esc(x.anto)}">${poster(x.img, x.t, 'pst', `<span class="bdg hot">${x.antoV === x.antoN ? '✓ ' : ''}${x.antoV}/${x.antoN} storie</span>` + TIPO.tv)}<div class="cap">${esc(x.t)}</div><div class="cap2">${conAnno && x.y ? x.y + ' · ' : ''}Antologia${x.ch ? ' · ' + esc(x.ch) : ''}</div></button>`;
     const bdg = x.voto ? `<span class="bdg"><span class="st">★</span> ${x.voto}</span>${x.stato === 'lista' ? '<span class="bdg" style="left:auto;right:7px">In lista</span>' : ''}` : x.stato === 'visto' ? `<span class="bdg hot">✓ ${x.kind === 'tv' ? (sub === '100% visto' ? 'Vista' : sub) : 'Visto'}</span>` : x.stato === 'lista' ? '<span class="bdg">Da vedere</span>' : '';
     const sub2 = x.why || [conAnno ? x.y : '', x.ch].filter(Boolean).join(' · ');
-    return `<button class="pc-it fadein ${x.stato || x.why ? '' : 'dim'}" data-act="pOpen" data-k="${x.kind}" data-id="${x.id}">${poster(x.img, x.t, 'pst', bdg + (TIPO[x.kind] || ''))}<div class="cap">${esc(x.t)}</div>${sub2 ? `<div class="cap2">${esc(sub2)}</div>` : ''}</button>`;
+    return `<button class="pc-it fadein ${x.stato === 'visto' ? 'vis' : ''}" data-act="pOpen" data-k="${x.kind}" data-id="${x.id}">${poster(x.img, x.t, 'pst', bdg + (TIPO[x.kind] || ''))}<div class="cap">${esc(x.t)}</div>${sub2 ? `<div class="cap2">${esc(sub2)}</div>` : ''}</button>`;
   };
-  openSheet(`<div class="phero"><div class="ph2">${fotoP(p.profile_path, p.name)}</div><div><h1>${esc(p.name)}</h1>
+  openSheet(`<div class="phero"><div class="ph2">${fotoP(p.profile_path, p.name, 1)}</div><div><h1>${esc(p.name)}</h1>
       <p>${regista ? 'Regista · ' : ''}${plur(lista.length, 'titolo', 'titoli')} · <b style="color:var(--a2)">${nV} vist${nV === 1 ? 'o' : 'i'}</b>${nL ? ` · ${nL} da vedere` : ''}</p></div></div>
     ${vitaP(p)}
     <div class="pad"><div class="pseg">${[['tutti', 'Tutti'], ...(sug.length ? [['sug', '✨ Suggeriti']] : []), ['visti', 'Visti da me'], ['lista', 'In lista']].map(([k, l]) => `<button class="${UI.pseg === k ? 'on' : ''}" data-act="pSeg" data-s="${k}">${l}</button>`).join('')}</div>
     ${UI.pseg === 'sug' ? `<p class="cap2" style="white-space:normal;margin:16px 2px 0">I suoi 6 titoli migliori che non hai ancora visto, poi altri 6 scelti in base ${(D.genPref || []).length ? 'ai generi preferiti che hai scelto' : 'ai generi che guardi di più'}.</p><div class="grid" style="margin-top:14px">${sug.map(x => card(x)).join('')}</div>` : ''}
-    ${anni.map(g => `<h2 class="sec">${esc(g.y)} <small>${g.l.length}</small></h2><div class="grid">${g.l.map(x => card(x, true)).join('')}</div>`).join('') || (UI.pseg === 'sug' ? '' : '<p class="hint">Nessun titolo qui.</p>')}</div>`, !!seg);
+    ${anni.map(g => `<h2 class="sec">${esc(g.y)} <small>${g.l.length}</small></h2><div class="grid fgrid">${g.l.map(x => card(x, true)).join('')}</div>`).join('') || (UI.pseg === 'sug' ? '' : '<p class="hint">Nessun titolo qui.</p>')}</div>`, !!seg);
 }
 // Generi TMDB (id) -> i 10 generi di Visto!
 const TMG = {28:'Azione',12:'Avventura',16:'Animazione',35:'Commedia',80:'Crime',18:'Dramma',14:'Fantasy',36:'Storia',27:'Horror',9648:'Mistero',10749:'Romance',878:'Fantascienza',53:'Thriller',10752:'Guerra',37:'Western',10759:'Azione',10765:'Fantascienza',10768:'Guerra'};
