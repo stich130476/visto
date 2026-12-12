@@ -662,8 +662,11 @@ ol.steps li{margin-bottom:6px}
 .phero .ph2{width:104px;height:104px;border-radius:50%;overflow:hidden;flex:none;background:linear-gradient(145deg,#2a2140,#15111f);display:grid;place-items:center;font:700 34px var(--serif);box-shadow:0 10px 28px rgba(0,0,0,.4)}
 .phero .ph2 img{width:100%;height:100%;object-fit:cover;object-position:50% 14%}
 .ph2:has(img.ff){position:relative}
-.cast .ph2 img.fb,.phero .ph2 img.fb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px) saturate(1.15) brightness(.92);transform:scale(1.2)}
-.cast .ph2 img.ff,.phero .ph2 img.ff{position:absolute;left:50%;top:0;width:auto;height:100%;max-width:none;object-fit:fill;transform:translateX(-50%)}
+.ph2 .fl,.ph2 .fr{position:absolute;top:0;bottom:0;width:50%;overflow:hidden}
+.ph2 .fl{left:0}.ph2 .fr{right:0}
+.cast .ph2 .fl img,.cast .ph2 .fr img,.phero .ph2 .fl img,.phero .ph2 .fr img{position:absolute;top:-4%;height:130%;width:1600%;max-width:none;object-fit:fill;filter:blur(3px)}
+.ph2 .fl img{left:0}.ph2 .fr img{right:0}
+.cast .ph2 img.ff,.phero .ph2 img.ff{position:absolute;left:50%;top:-4%;width:auto;height:130%;max-width:none;object-fit:fill;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .pvita{display:flex;flex-direction:column;gap:3px;padding:10px 18px 0 22px;color:var(--mut);font-size:13.5px;line-height:1.35;letter-spacing:.1px}.pvita span:first-child{color:var(--txt);opacity:.85}
 .phero h1{font:700 28px/1.1 var(--serif)}
 .phero p{color:var(--mut);font-size:14px;margin-top:6px}
@@ -1289,7 +1292,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.22';
+const VERSIONE = '3.23';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3480,7 +3483,8 @@ const iniz = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join(
 // 3.22: molti ritratti sono primi piani stretti: nel cerchio si mostra quasi tutta la foto (testa intera, dalla fronte al mento),
 // e ai lati, dove la foto verticale non arriva, la stessa foto sfocata fa da sfondo
 const fotoP = (path, nome, big) => { if (!path) return esc(iniz(nome)); const u = IMG + (big ? 'h632' : 'w185') + esc(path);
-  return `<img class="fb" src="${u}" loading="lazy" decoding="async" alt="" aria-hidden="true" onerror="this.parentNode.textContent='${esc(iniz(nome)).replace(/'/g, '')}'"><img class="ff" src="${u}" loading="lazy" decoding="async" alt="">`; };
+  // 3.23: i lati non sono più la foto sfocata (bande di colore diverso) ma il prolungamento dei bordi della foto stessa, sfumato
+  return `<span class="fl" aria-hidden="true"><img src="${u}" loading="lazy" decoding="async" alt=""></span><span class="fr" aria-hidden="true"><img src="${u}" loading="lazy" decoding="async" alt=""></span><img class="ff" src="${u}" loading="lazy" decoding="async" alt="" onerror="this.parentNode.textContent='${esc(iniz(nome)).replace(/'/g, '')}'">`; };
 function castBox(key){
   const c = CAST[key];
   if (!c || !(c.l.length || c.r?.length)) return '';
