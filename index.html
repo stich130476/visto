@@ -1285,7 +1285,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.19';
+const VERSIONE = '3.20';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1417,9 +1417,16 @@ async function enrichShow(sh, tmdbId){
         (r.episodes || []).forEach(e => { if (e.name && !/^(Episodio|Episode) \d+$/i.test(e.name.trim())) itEp[se.season_number + '-' + e.episode_number] = e.name; });
       } catch(e){}
     }
-    sh.itEp = itEp;
+    sh.itEp = itEp; fineTmdb(sh, t);
     await bestPoster(sh);
   } catch(e){}
+}
+// 3.20: TVmaze a volte lascia "in corso" miniserie e docuserie già complete (es. Seveso): se TMDB dice che è conclusa
+// o che è una miniserie senza altri episodi in arrivo, la serie va tra le Finite. Se arrivano episodi nuovi torna in corso da sola.
+async function fineTmdb(sh, t){
+  if (!t) t = await tmdb(`/tv/${sh.tmdb}`);
+  const fine = t.status === 'Ended' || t.status === 'Canceled' || (t.type === 'Miniseries' && !t.next_episode_to_air);
+  if (fine) sh.tmFine = 1; else delete sh.tmFine; sh.tmFineAt = Date.now();
 }
 // date di una stagione, ricavate dagli episodi spuntati con la data (quelli inseriti in modalità archivio non ne hanno)
 function dateStag(sh, s){
@@ -1458,7 +1465,7 @@ function showStats(sh){
   else if (sh.stopped) st = 'finite';
   else if (sh.paused) st = 'pausa';
   else if (!aired.length || w === 0) st = 'nuove';
-  else if (w >= aired.length) st = (sh.status === 'Ended' || sh.closed) && !sh.next?.d ? 'finite' : 'attesa';
+  else if (w >= aired.length) st = (sh.status === 'Ended' || sh.closed || sh.tmFine) && !sh.next?.d ? 'finite' : 'attesa';
   else st = 'corso';
   return {aired:aired.length, w, next, left:left.length, leftMin, st, pct:aired.length ? Math.round(w / aired.length * 100) : 0};
 }
@@ -1641,7 +1648,7 @@ function epTag(sh, e){
   if (!e) return '';
   const ss = sh.eps.filter(x => x.s === e.s), last = Math.max(...ss.map(x => x.n));
   if (e.n === 1) return `<i class="nuova">${e.s === 1 ? 'Prima puntata' : 'Nuova stagione'}</i>`;
-  if (e.n === last && ss.length >= 3) return `<i class="fin">${sh.status === 'Ended' && e === sh.eps.filter(x => x.d).at(-1) ? '🏁 Finale di serie' : '🏁 Finale di stagione'}</i>`;
+  if (e.n === last && ss.length >= 3) return `<i class="fin">${(sh.status === 'Ended' || sh.tmFine) && e === sh.eps.filter(x => x.d).at(-1) ? '🏁 Finale di serie' : '🏁 Finale di stagione'}</i>`;
   return '';
 }
 function uscSettimana(all, modo){
@@ -2324,7 +2331,7 @@ function showSheet(id, keep){
       <div class="tx"><b>${stato}</b><p>${x.w} di ${plur(x.aired, 'episodio visto', 'episodi visti')}${x.left ? ` · ${x.left === 1 ? 'ne manca 1' : 'ne mancano ' + x.left} (circa ${ore(x.leftMin)})` : ''}</p>
       ${(() => { const ds = dateSerie(sh); return ds.i || ds.f ? `<p>${ds.i ? '📅 Iniziata il ' + esc(fData(ds.i)) : ''}${ds.i && ds.f ? '<br>' : ''}${ds.f ? '🏁 Finita il ' + esc(fData(ds.f)) : ''}</p>` : ''; })()}
       ${x.next ? `<p>Prossimo: <b style="font-size:14px;color:var(--txt)">${epCode(x.next)}</b> · ${esc(epT(sh, x.next))}</p>` : ''}
-      ${sh.next?.d ? `<p>Nuovo episodio ${epCode(sh.next)}: <b style="font-size:14px;color:var(--a2)">${esc(fGiorno(sh.next.d))}</b></p>` : (sh.status === 'Ended' || sh.closed ? '<p>Serie conclusa</p>' : (x.st === 'attesa' ? `<p class="cap2" style="white-space:normal;margin-top:4px">Nessun nuovo episodio annunciato. <button class="lnk" data-act="closeShow" data-id="${id}">È finita? Segnala come conclusa ›</button></p>` : ''))}</div></div>
+      ${sh.next?.d ? `<p>Nuovo episodio ${epCode(sh.next)}: <b style="font-size:14px;color:var(--a2)">${esc(fGiorno(sh.next.d))}</b></p>` : (sh.status === 'Ended' || sh.closed || sh.tmFine ? '<p>Serie conclusa</p>' : (x.st === 'attesa' ? `<p class="cap2" style="white-space:normal;margin-top:4px">Nessun nuovo episodio annunciato. <button class="lnk" data-act="closeShow" data-id="${id}">È finita? Segnala come conclusa ›</button></p>` : ''))}</div></div>
       <div class="acts">${x.next && !sh.dropped ? `<button class="btn" data-act="quick" data-id="${id}">${I.check}Segna ${epCode(x.next)}</button>` : ''}
         ${sh.paused ? `<button class="btn ghost" data-act="pause" data-id="${id}">▶︎ Riprendi</button>` : ''}
         ${sh.stopped ? `<button class="btn ghost" data-act="stopShow" data-id="${id}">↩︎ Riprendila</button>` : ''}
@@ -4220,6 +4227,7 @@ async function checkNews(force){
       D.series[old.id] = Object.assign(nu, keep);
       const sh = D.series[old.id], name = showName(sh), img = showImg(sh, 'w185');
       if (C.tmdb && (fresh.length || nu.eps.length !== old.eps.length)) await enrichShow(sh, sh.tmdb);
+      else if (C.tmdb && sh.tmdb && sh.status !== 'Ended' && showStats(sh).st === 'attesa' && Date.now() - (sh.tmFineAt || 0) > 7 * 864e5) try { await fineTmdb(sh); } catch(e){} // 3.20
       const prem = fresh.find(e => e.n === 1 && e.s > 1);
       if (prem && !(newMax > oldMax && oldMax > 0)) addNews({id:`ss-${sh.id}-${prem.s}`, ref:'show', rid:sh.id, kind:'new', hero:true, bg:showBack(sh), img, t:name, d:prem.d, k:'Nuova stagione', d2:`La stagione ${prem.s} è iniziata ${fGiorno(prem.d)}`});
       if (fresh.length) addNews({id:`ep-${sh.id}-${fresh[fresh.length - 1].i}`, ref:'show', rid:sh.id, kind:'new', img, t:name, d:fresh[fresh.length - 1].d,
