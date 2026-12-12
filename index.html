@@ -1216,6 +1216,7 @@ a.cal-r{color:inherit;text-decoration:none}
 @media (min-width:700px){.esp-gr{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:20px 16px}.esp-pl.mini{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}}
 @media (min-width:1024px){.esp-gr{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.esp-c:hover .esp-po{transform:translateY(-4px)}.esp-pl button:hover{border-color:rgba(255,154,77,.5)}}
 /* 3.14: la medaglia del mese in scena */
+.medriv{display:block;width:100%;margin:14px 0 4px}
 .medshow{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(8,6,14,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .4s;overflow:hidden;padding:20px}
 .medshow.on{opacity:1}
 .ms-box{position:relative;z-index:2;text-align:center;color:#fff;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -1292,7 +1293,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.23';
+const VERSIONE = '3.24';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3063,8 +3064,18 @@ const suono = (() => {
 })();
 
 // 3.14: la medaglia del mese entra in scena; più è preziosa, più la festa è grande (bronzo → argento → oro)
+// 3.24: la medaglia appena vinta resta "in attesa" su questo dispositivo finché non la vedi davvero (tasto Evviva/Che bello):
+// se l'app si chiude, si ricarica o la festa viene saltata, ricompare alla prossima apertura.
+function medAttesa(M){ try { M ? localStorage.setItem('visto-medAttesa', JSON.stringify(M)) : localStorage.removeItem('visto-medAttesa'); } catch(e){} }
+function medRecupera(){
+  let M = null; try { M = JSON.parse(localStorage.getItem('visto-medAttesa') || 'null'); } catch(e){}
+  if (!M || document.visibilityState !== 'visible' || $('#cele') || $('#medShow') || UI.medDopo) return;
+  if (M.k !== new Date().toISOString().slice(0, 7) && Date.now() - (M.quando || 0) > 40 * 864e5) return medAttesa(null);
+  medShow(M);
+}
 function medShow(M){
   if ($('#medShow')) return;
+  if (!M.quando) M.quando = Date.now(); M.fatte = M.fatte || [];
   const NOMI = ['', 'bronzo', 'argento', 'oro'], n = M.n, el = document.createElement('div');
   el.id = 'medShow'; el.className = 'medshow l' + n;
   el.innerHTML = `<div class="ms-raggi"></div><div class="ms-alone"></div>
@@ -3104,7 +3115,7 @@ function controllaTraguardi(){
   // gli aggiornamenti automatici e la sincronizzazione non "rubano" la festa. Se c'è già una festa, si aspetta il turno.
   if ((nuovi.length || medNuova) && (document.visibilityState !== 'visible' || !UI.tocco || Date.now() - UI.tocco > 15000)) return;
   if ((nuovi.length || medNuova) && ($('#cele') || $('#medShow'))){ clearTimeout(UI.trT); UI.trT = setTimeout(controllaTraguardi, 2500); return; }
-  if (medNuova){ D.medMese = Object.assign({}, D.medMese, {[medNuova.k]:medNuova.n}); }
+  if (medNuova){ D.medMese = Object.assign({}, D.medMese, {[medNuova.k]:medNuova.n}); medAttesa(medNuova); }
   if (!nuovi.length && medNuova){ // festa persa (o prima volta con la 3.14): prima le sfide conquistate del mese, poi la medaglia
     save(); const fatte = SM.sfide.filter(x => x.ok).map(x => ({ic:x.ic, t:x.t, s:'sfida di ' + SM.nome + ': ' + x.sub}));
     UI.medDopo = medNuova; festa(fatte, fatte.length > 1 ? `Sfide di ${SM.nome} conquistate` : 'Sfida del mese conquistata'); return; }
@@ -3161,7 +3172,8 @@ function troModal(d){
   else if (d.f.startsWith('mese:')){ const x = SF.mese.sfide.find(z => 'mese:' + z.id === d.f);
     if (x){ tx = `Sfida di <b>${SF.mese.nome}</b>: ${x.ok ? 'completata! ✓' : `sei a <b>${Math.min(x.cur, x.goal)} su ${x.goal}</b>, hai ancora ${SF.gg} giorn${SF.gg === 1 ? 'o' : 'i'}.`}${x.rows.length ? (x.ok ? ' Grazie a:' : ' Finora:') : ''}`; rows = x.rows.map(sfR); } }
   else if (d.f.startsWith('bach:')){ const b = d.f === 'bach:cur' ? SF.mese : SF.bach.find(z => 'bach:' + z.k === d.f);
-    if (b){ tx = `Le tre sfide di <b>${b.nome} ${b.anno}</b>, con i titoli che le hanno fatte avanzare:`; rows = b.sfide.flatMap(x => [`<div class="sfh ${x.ok ? 'ok' : ''}"><i>${x.ic}${x.ok ? '<em class="ck">✓</em>' : ''}</i><div><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div><span>${x.ok ? '✓ fatta' : Math.min(x.cur, x.goal) + '/' + x.goal}</span></div>`, ...(x.rows.length ? x.rows.map(sfR) : [`<p class="sfv">${x.cur ? 'Conta i giorni o i generi, non singoli titoli.' : 'Ancora nessun titolo.'}</p>`])]); } }
+    if (b){ const nm = b.sfide.filter(x => x.ok).length;
+      tx = `Le tre sfide di <b>${b.nome} ${b.anno}</b>, con i titoli che le hanno fatte avanzare:${nm ? `<button class="btn medriv" data-act="medRivedi" data-k="${b.k}" data-n="${nm}">▶︎ Rivedi la festa della medaglia di ${['', 'bronzo', 'argento', 'oro'][nm]}</button>` : ''}`; rows = b.sfide.flatMap(x => [`<div class="sfh ${x.ok ? 'ok' : ''}"><i>${x.ic}${x.ok ? '<em class="ck">✓</em>' : ''}</i><div><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></div><span>${x.ok ? '✓ fatta' : Math.min(x.cur, x.goal) + '/' + x.goal}</span></div>`, ...(x.rows.length ? x.rows.map(sfR) : [`<p class="sfv">${x.cur ? 'Conta i giorni o i generi, non singoli titoli.' : 'Ancora nessun titolo.'}</p>`])]); } }
   switch (fx || d.f.includes(':') ? '' : d.f){
     case 'Episodi visti': {
       tx = ok ? ennesimo(g, epsL, datati, x => `Il tuo <b>${g.toLocaleString('it-IT')}° episodio</b> è stato <b>${esc(showName(x.sh))}</b> ${x.e ? epCode(x.e) : ''}, il ${giorno(x.ts)}.`) : `Ne hai visti <b>${epsL.length.toLocaleString('it-IT')}</b>: ne mancano ${(g - epsL.length).toLocaleString('it-IT')}.`;
@@ -3742,8 +3754,11 @@ const A = {
   troDet(d){ troModal(d); },
   troGo(d){ $('#modal').classList.remove('open'); if (d.k === 's') showSheet(+d.id); else movieSheet(isNaN(+d.id) ? d.id : +d.id); },
   celeOk(){ const el = $('#cele'); if (!el) return; el.classList.remove('on'); setTimeout(() => { el.remove(); if (UI.medDopo){ const m = UI.medDopo; UI.medDopo = null; medShow(m); } }, 380); },
-  medOk(){ const el = $('#medShow'); if (!el) return; el.classList.remove('on'); setTimeout(() => el.remove(), 420); },
-  celeVedi(){ A.celeOk(); if ($('#sheet').classList.contains('open')) closeSheet(); UI.tab = 'io'; render(); setTimeout(A.bacheca, 300); },
+  medOk(){ const el = $('#medShow'); if (!el) return; medAttesa(null); el.classList.remove('on'); setTimeout(() => el.remove(), 420);
+    if (UI.medPoi){ UI.medPoi = false; setTimeout(() => { if ($('#sheet').classList.contains('open')) closeSheet(); UI.tab = 'io'; render(); setTimeout(A.bacheca, 300); }, 450); } },
+  medRivedi(d){ const k = d.k, n = +d.n, SF = sfide(), b = SF.mese.k === k ? SF.mese : SF.bach.find(z => z.k === k); suono.sblocca();
+    medShow({n, m:+k.slice(5) - 1, y:+k.slice(0, 4), nome:MESI[+k.slice(5) - 1], anno:+k.slice(0, 4), k, rivedi:1, fatte:(b ? b.sfide.filter(x => x.ok) : []).map(x => x.ic + ' ' + x.t)}); },
+  celeVedi(){ if (UI.medDopo){ UI.medPoi = true; return A.celeOk(); } A.celeOk(); if ($('#sheet').classList.contains('open')) closeSheet(); UI.tab = 'io'; render(); setTimeout(A.bacheca, 300); },
   async pvAdd(d, el){
     const o = UI.open; if (o?.type !== 'pv') return;
     el.textContent = 'Aggiungo…';
@@ -4498,7 +4513,8 @@ async function invia(retry){
     if (D.upd !== upd) UI.ancora = true; // modificato durante l'invio: si manda anche il resto
   } catch(e){ C.syncErr = e.message; saveCfg(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ pull().then(() => checkNews(false)); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ pull().then(() => checkNews(false)); setTimeout(medRecupera, 2500); } });
+setTimeout(medRecupera, 3500); // 3.24
 
 /* ---------- INTRO: collage di locandine ---------- */
 const FALLBACK = ['Il viaggio','Notte stellata','La casa sulla collina','Orizzonte','Ultima frontiera','Segnali','Il faro','Nebbia','Gravità','Ritorno','La stanza','Il segreto','Oltre','Mezzanotte','L\'isola','Eclissi'];
