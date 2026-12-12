@@ -1285,7 +1285,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.18';
+const VERSIONE = '3.19';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -4261,9 +4261,34 @@ const ghH = () => ({Authorization:'Bearer ' + C.ghToken, Accept:'application/vnd
 const b64e = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(x); };
 const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 // Sincronizzazione sicura (2.58): C.base = la versione di GitHub su cui si basa questo dispositivo.
-// - GitHub cambiato da un altro dispositivo → si prende GitHub (le modifiche locali non inviate restano in una copia di riserva, visto-scarto).
+// - GitHub cambiato da un altro dispositivo e nessuna modifica qui → si prende GitHub.
+// - 3.19: GitHub cambiato E modifiche qui non ancora inviate → si UNISCONO (spunte, voti, recensioni di entrambi), confrontando
+//   con l'ultima versione comune (visto-base): così si capisce anche cosa è stato tolto di proposito. Copia di riserva sempre in visto-scarto.
 // - GitHub fermo e qui ci sono modifiche → si inviano.
 // Prima della prima lettura di GitHub non si invia mai niente: un dispositivo rimasto chiuso a lungo non può più sovrascrivere i dati buoni.
+// 3.19: unione a tre vie. b = ultima versione comune, l = questo dispositivo, r = GitHub.
+const ugual = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a); if (ka.length !== Object.keys(b).length) return false; return ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && ugual(a[k], b[k])); };
+const ogg = x => !!x && typeof x === 'object' && !Array.isArray(x);
+function unisci(b, l, r, vinceQui){
+  if (ugual(l, r)) return l;
+  if (b !== undefined && ugual(l, b)) return r; // cambiato solo di là
+  if (b !== undefined && ugual(r, b)) return l; // cambiato solo qui
+  if (ogg(l) && ogg(r)){
+    const o = {}, bb = ogg(b) ? b : {}, has = (x, k) => Object.prototype.hasOwnProperty.call(x, k);
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])){
+      const inL = has(l, k), inR = has(r, k), inB = has(bb, k);
+      if (inL && inR) o[k] = unisci(inB ? bb[k] : undefined, l[k], r[k], vinceQui);
+      else if (inL){ if (!inB || !ugual(l[k], bb[k])) o[k] = l[k]; } // tolto di là: resta solo se è nuovo o cambiato qui
+      else if (!inB || !ugual(r[k], bb[k])) o[k] = r[k];               // tolto qui: idem
+    }
+    return o;
+  }
+  return vinceQui ? l : r; // stessa cosa cambiata in due modi: vince la modifica più recente
+}
+function fotoBase(x){ try { const series = {}; for (const [id, sh] of Object.entries(x.series || {})){ const {eps, itEp, epMancanti, ...resto} = sh; series[id] = resto; }
+  localStorage.setItem('visto-base', JSON.stringify(Object.assign({}, x, {series}))); } catch(e){ try { localStorage.removeItem('visto-base'); } catch(e2){} } }
+const leggiBase = () => { try { const b = JSON.parse(localStorage.getItem('visto-base') || 'null'); return b && b.upd === C.base ? b : undefined; } catch(e){ return undefined; } };
 async function leggiRemoto(url = ghUrl()){
   const r = await fetch(url + '?t=' + Date.now(), {headers:ghH(), cache:'no-store'});
   if (r.status === 404) return {nuovo:true};
@@ -4375,20 +4400,29 @@ async function pull(pushIfOlder, daInvio){
     if (remote && remote.tmdbKey && !C.tmdb){ C.tmdb = remote.tmdbKey; saveCfg(); }
     const remotoPieno = remote && (Object.keys(remote.series || {}).length || Object.keys(remote.movies || {}).length);
     const remotoCambiato = remote && remote.upd !== C.base;
-    const mieModifiche = C.base !== undefined && D.upd > C.base;
+    const mieModifiche = C.base !== undefined && D.upd > C.base; let unito = false;
     if (remote && ((vuoto && remotoPieno) || (remotoCambiato && remote.upd !== D.upd))){
       if ((mieModifiche || D.upd > remote.upd) && !vuoto){ try { localStorage.setItem('visto-scarto', JSON.stringify({quando:Date.now(), D})); } catch(e){} }
-      D = remote; C.base = remote.upd; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
+      if (mieModifiche && !vuoto){ // 3.19: niente più spunte perse, si uniscono le due versioni
+        const fuso = unisci(leggiBase(), D, remote, D.upd > remote.upd); fuso.upd = Math.max(Date.now(), remote.upd + 1);
+        D = fuso; unito = true; toast('🔄 Unite le modifiche fatte su un altro dispositivo');
+      } else D = remote;
+      C.base = remote.upd; fotoBase(remote); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
       if (!$('#sheet').classList.contains('open')) render();
     }
     if (remote?.epFile) ricordaFirmaEpisodi();
+    if (unito && daInvio) UI.ancora = true; // 3.19: si rimanda subito la versione unita
     if (Object.values(D.series).some(s => s.epMancanti)) setTimeout(riparaEpisodi, 500);
     else if (remote && D.upd > remote.upd && pushIfOlder !== false) await push();
-    else if (remote) C.base = remote.upd;
+    else if (remote){ C.base = remote.upd; if (D.upd === remote.upd) fotoBase(remote); }
     C.syncErr = ''; C.lastSync = Date.now(); saveCfg();
   } catch(e){ C.syncErr = e.message; saveCfg(); }
 }
-function pushLater(){ if (!C.ghToken) return; clearTimeout(UI.pt); UI.ptOn = true; UI.pt = setTimeout(() => { UI.ptOn = false; push(); }, 1500); syncDot(); }
+function pushLater(){ if (!C.ghToken) return; clearTimeout(UI.pt); UI.ptOn = true; UI.pt = setTimeout(() => { UI.ptOn = false; push(); }, 1000); syncDot(); }
+// 3.19: se chiudi l'app o blocchi lo schermo subito dopo una spunta, l'invio parte prima che iOS la congeli
+function inviaSubito(){ if (UI.ptOn){ clearTimeout(UI.pt); UI.ptOn = false; push(); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') inviaSubito(); });
+addEventListener('pagehide', inviaSubito);
 // 2.80: stato della sincronizzazione, sempre visibile con un pallino accanto al nome (niente pallino = tutto salvato)
 function statoSync(){
   if (!C.ghToken || !C.ghUser) return '';
@@ -4440,7 +4474,7 @@ async function invia(retry){
     if (r.status === 401) throw new Error('token non valido');
     if (r.status === 404) throw new Error('repository non trovato');
     if (!r.ok) throw new Error('GitHub ' + r.status);
-    C.sha = (await r.json()).content.sha; C.base = upd; C.syncErr = ''; C.lastSync = Date.now(); saveCfg();
+    C.sha = (await r.json()).content.sha; C.base = upd; fotoBase(dati); C.syncErr = ''; C.lastSync = Date.now(); saveCfg();
     if (D.upd !== upd) UI.ancora = true; // modificato durante l'invio: si manda anche il resto
   } catch(e){ C.syncErr = e.message; saveCfg(); }
 }
