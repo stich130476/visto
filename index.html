@@ -1293,7 +1293,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.25';
+const VERSIONE = '3.26';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -4364,7 +4364,7 @@ function separa(){
   return {dati:Object.assign({}, D, {series, epFile:1}), episodi};
 }
 // Ogni serie deve avere i suoi episodi: dal file episodi, se no da quelli già sul telefono, se no si segna da riscaricare
-const senzaEp = sh => Array.isArray(sh.eps) && !sh.eps.length && Object.keys(sh.watched || {}).length > 0; // 3.25: elenco perso
+function senzaEp(sh){ return Array.isArray(sh.eps) && !sh.eps.length && Object.keys(sh.watched || {}).length > 0; } // 3.25: elenco perso (3.26: funzione, usabile anche prima di questa riga)
 function segnaSenzaEp(){ let n = 0; for (const sh of Object.values(D.series)) if (senzaEp(sh) && !sh.epMancanti){ sh.epMancanti = 1; n++; } return n; }
 function completaEpisodi(dati, mappa, prima){
   for (const [id, sh] of Object.entries(dati.series || {})){
@@ -4416,7 +4416,7 @@ async function pull(pushIfOlder, daInvio){
   if (UI.catena && !daInvio) await UI.catena.catch(() => {}); // 2.73: mai leggere a metà di un invio
   try {
     const imp = daInvio ? null : await impronta();
-    if (!daInvio && segnaSenzaEp()){ // 3.25: serie rimaste senza elenco episodi: si riprendono subito dal file su GitHub
+    if (!daInvio && (segnaSenzaEp() + Object.values(D.series).filter(senzaEp).length)){ // 3.25: serie rimaste senza elenco episodi: si riprendono subito dal file su GitHub
       try { const {sha:se, mappa} = await leggiEpisodi(); completaEpisodi(D, mappa, null); if (se) C.shaEp = se; ricordaFirmaEpisodi();
         try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} if (!$('#sheet').classList.contains('open')) render(); } catch(e){}
       if (Object.values(D.series).some(s => s.epMancanti)) setTimeout(riparaEpisodi, 500);
