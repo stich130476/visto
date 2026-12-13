@@ -1293,7 +1293,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.24';
+const VERSIONE = '3.25';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -4246,6 +4246,7 @@ async function checkNews(force){
     if (old.status === 'Ended') old.lastFull = Date.now();
     try {
       const nu = await fetchShow(old.id);
+      if (!nu.eps.length && old.eps?.length) continue; // 3.25: risposta TVmaze senza episodi (capita): si tiene l'elenco che c'è
       const oldMax = Math.max(0, ...old.eps.map(e => e.s)), newMax = Math.max(0, ...nu.eps.map(e => e.s));
       const fresh = nu.eps.filter(e => e.d && e.d > since && e.d <= t && !old.watched[e.i]);
       const keep = {vs:old.vs, watched:old.watched, paused:old.paused, dropped:old.dropped, stopped:old.stopped, closed:old.closed, notes:old.notes, myRating:old.myRating, lastFull:old.lastFull, added:old.added, lastW:old.lastW, tmdb:old.tmdb, myGen:old.myGen, myPoster:old.myPoster, autoP:old.autoP, itName:old.itName, itPlot:old.itPlot, back:old.back, poster:old.poster, prov:old.prov, itEp:old.itEp};
@@ -4363,12 +4364,15 @@ function separa(){
   return {dati:Object.assign({}, D, {series, epFile:1}), episodi};
 }
 // Ogni serie deve avere i suoi episodi: dal file episodi, se no da quelli già sul telefono, se no si segna da riscaricare
+const senzaEp = sh => Array.isArray(sh.eps) && !sh.eps.length && Object.keys(sh.watched || {}).length > 0; // 3.25: elenco perso
+function segnaSenzaEp(){ let n = 0; for (const sh of Object.values(D.series)) if (senzaEp(sh) && !sh.epMancanti){ sh.epMancanti = 1; n++; } return n; }
 function completaEpisodi(dati, mappa, prima){
   for (const [id, sh] of Object.entries(dati.series || {})){
     const m = mappa?.[id], p = prima?.[id];
-    if (m?.eps){ sh.eps = m.eps; if (m.itEp) sh.itEp = m.itEp; else if (!sh.itEp && p?.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
+    if (senzaEp(sh)) sh.epMancanti = 1;
+    if (m?.eps?.length || (m?.eps && !sh.eps?.length)){ sh.eps = m.eps; if (m.itEp) sh.itEp = m.itEp; else if (!sh.itEp && p?.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
     else if (!Array.isArray(sh.eps) || sh.epMancanti){
-      if (Array.isArray(p?.eps) && !p.epMancanti){ sh.eps = p.eps; if (p.itEp && !sh.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
+      if (Array.isArray(p?.eps) && !p.epMancanti && p.eps.length){ sh.eps = p.eps; if (p.itEp && !sh.itEp) sh.itEp = p.itEp; delete sh.epMancanti; }
       else { sh.eps = sh.eps || []; sh.epMancanti = 1; }
     }
   }
@@ -4381,7 +4385,7 @@ async function riparaEpisodi(){
   try {
     for (const sh of da){
       try {
-        const nu = await fetchShow(sh.id); if (!D.series[sh.id]) continue;
+        const nu = await fetchShow(sh.id); if (!D.series[sh.id] || !nu.eps.length) continue;
         const x = D.series[sh.id]; x.eps = nu.eps; delete x.epMancanti;
         if (C.tmdb && x.tmdb) try {
           const t = await tmdb(`/tv/${x.tmdb}`), itEp = {};
@@ -4412,6 +4416,11 @@ async function pull(pushIfOlder, daInvio){
   if (UI.catena && !daInvio) await UI.catena.catch(() => {}); // 2.73: mai leggere a metà di un invio
   try {
     const imp = daInvio ? null : await impronta();
+    if (!daInvio && segnaSenzaEp()){ // 3.25: serie rimaste senza elenco episodi: si riprendono subito dal file su GitHub
+      try { const {sha:se, mappa} = await leggiEpisodi(); completaEpisodi(D, mappa, null); if (se) C.shaEp = se; ricordaFirmaEpisodi();
+        try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} if (!$('#sheet').classList.contains('open')) render(); } catch(e){}
+      if (Object.values(D.series).some(s => s.epMancanti)) setTimeout(riparaEpisodi, 500);
+    }
     if (imp?.e && imp.e !== C.shaEp && imp.v === C.sha){ // 2.79: sono cambiati solo gli episodi (da un altro dispositivo)
       const {sha:se, mappa} = await leggiEpisodi(); completaEpisodi(D, mappa, null); C.shaEp = se; ricordaFirmaEpisodi();
       try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){}
@@ -4427,7 +4436,7 @@ async function pull(pushIfOlder, daInvio){
     C.sha = sha; UI.letto = true;
     if (remote?.epFile){ // 2.79: gli episodi sono a parte; si scaricano solo se cambiati (o se mancano del tutto)
       let mappa = null;
-      if (!imp || !imp.e || imp.e !== C.shaEp || !C.shaEp){ const ep = await leggiEpisodi(); mappa = ep.mappa; C.shaEp = ep.sha; }
+      if (!imp || !imp.e || imp.e !== C.shaEp || !C.shaEp || segnaSenzaEp() || Object.values(D.series).some(s => s.epMancanti)){ const ep = await leggiEpisodi(); mappa = ep.mappa; C.shaEp = ep.sha; }
       completaEpisodi(remote, mappa, D.series);
       if (mappa) completaEpisodi(D, mappa, null);
     }
