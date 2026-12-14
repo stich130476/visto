@@ -1007,6 +1007,18 @@ html[data-theme=light] .yhero .ynav button:not(.on){background:rgba(255,255,255,
 .mara{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:13px 16px;border-radius:20px;text-align:left;background:var(--card);border:1px dashed var(--line)}
 .mara.on{border:1px solid rgba(217,178,106,.5);background:linear-gradient(180deg,rgba(217,178,106,.1),transparent),var(--card)}
 .mara>span:first-child{font-size:24px}.mara b{display:block;font-size:16px}.mara small{color:var(--mut);font-size:13px}.mara .ar{margin-left:auto;color:var(--a2);font-size:22px}
+.maraw{grid-column:1/-1}
+/* 3.27: su iPad e PC le finestre sono al centro dello schermo, più larghe e ariose; le scadenze dell'obiettivo stanno su una riga */
+@media (min-width:768px){
+  .modal{align-items:center;padding:24px}
+  .mcard{border-radius:26px;max-width:640px;padding:30px 30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  .mcard .maraopz{grid-template-columns:repeat(4,1fr);gap:12px}
+  .mcard .maraopz .btn{padding:16px 10px;font-size:16px}.mcard .maraopz small{font-size:13px}
+  .maraopz .maraw .btn,.maraopz .maraw{padding:18px 12px}
+}
+.maradata{position:relative;overflow:hidden}
+.maradata input{position:absolute;inset:0;width:100%;height:100%;opacity:0;-webkit-appearance:none;appearance:none;border:0}
+.maraopz .sel{border-color:var(--a2);box-shadow:0 0 0 1.5px var(--a2) inset}
 .maraopz{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .maraopz .btn{flex-direction:column;gap:2px;padding:12px}.maraopz small{font-weight:500;font-size:12px;color:var(--mut)}
 .og-mara{display:block;font-size:12px;color:var(--a2);font-weight:700;margin-top:3px}
@@ -1293,7 +1305,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.26';
+const VERSIONE = '3.27';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1837,8 +1849,12 @@ function maratonaSlot(sh, x){
 function maraModal(id){
   const sh = D.series[id], t = oggi(), dow = (new Date(t + 'T12:00').getDay() + 6) % 7;
   const opz = [['Entro domenica', addDays(t, 6 - dow || 7)], ['Entro 10 giorni', addDays(t, 9)], ['Entro 14 giorni', addDays(t, 13)], ['Entro un mese', addDays(t, 29)]];
+  // 3.27: se l'ultimo episodio annunciato deve ancora uscire, la scelta più naturale è finire proprio quel giorno; e la data si può scegliere a mano
+  const ult = (sh.eps || []).filter(e => e.d).at(-1), conUlt = ult && ult.d > t ? ult.d : null;
+  const mia = sh.entro && !opz.some(o => o[1] === sh.entro) && sh.entro !== conUlt ? sh.entro : null;
   $('#mcard').innerHTML = `<h3 style="font:700 22px var(--serif)">🎯 Finisci ${esc(showName(sh))}</h3><p class="cap2" style="white-space:normal;margin:6px 0 14px">Scegli quando vuoi arrivare in fondo: ti dico quanti episodi guardare ogni sera, anche nella pagina Oggi.</p>
-    <div class="maraopz">${opz.map(([l, d]) => `<button class="btn ghost" data-act="maraSet" data-id="${id}" data-d="${d}">${l}<small>${esc(fData(d, false))}</small></button>`).join('')}</div>
+    <div class="maraopz">${conUlt ? `<button class="btn ghost maraw${sh.entro === conUlt ? ' sel' : ''}" data-act="maraSet" data-id="${id}" data-d="${conUlt}">🏁 Con l'ultimo episodio<small>${esc(fData(conUlt, false))} · ${esc(epCode(ult))}</small></button>` : ''}${opz.map(([l, d]) => `<button class="btn ghost${sh.entro === d ? ' sel' : ''}" data-act="maraSet" data-id="${id}" data-d="${d}">${l}<small>${esc(fData(d, false))}</small></button>`).join('')}
+      <label class="btn ghost maraw maradata${mia ? ' sel' : ''}">📅 ${mia ? 'La tua data' : 'Scegli tu la data'}<small>${mia ? esc(fData(mia, false)) + ' · tocca per cambiarla' : 'dal calendario'}</small><input type="date" min="${addDays(t, 1)}" value="${mia || ''}" aria-label="Scegli la data" onchange="this.value && A.maraSet({id:'${id}', d:this.value})"></label></div>
     <div class="mrow">${sh.entro ? `<button class="btn ghost" data-act="maraSet" data-id="${id}" data-d="">Togli l'obiettivo</button>` : ''}<button class="btn ghost" data-act="closeModal">Chiudi</button></div>`;
   $('#modal').classList.add('open');
 }
