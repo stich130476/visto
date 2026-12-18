@@ -1305,7 +1305,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.27';
+const VERSIONE = '3.28';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -3406,8 +3406,9 @@ function sfide(){
   const old = seen.filter(m => m.year && +m.year < 1970).sort((a, b) => a.year - b.year);
   add('📽️', 'Vecchia pellicola', 'un film uscito prima del 1970 · solo film', old.length ? 1 : 0, 1, old.length ? `<b>${old.length} film</b> di prima del 1970:` : 'Guarda un film uscito prima del 1970.', old.slice(0, 8).map(m => rM(m, m.year)));
   // 8. Gran finale
-  const gf = E.filter(x => x.e?.d && x.day === x.e.d && x.sh.status === 'Ended' && x.e === x.sh.eps.filter(e => e.d && e.d <= oggi()).at(-1));
-  add('🏁', 'Gran finale', 'l\'ultimo episodio di una serie il giorno d\'uscita · solo serie TV', gf.length ? 1 : 0, 1, gf.length ? 'Finali visti il giorno stesso:' : 'Guarda l\'ultimo episodio di una serie il giorno in cui esce.', gf.map(x => rS(x.sh, `${epCode(x.e)} · ${fData(x.day)}`)));
+  // 3.28: vale anche il finale di stagione (prima solo l'ultimo episodio di una serie conclusa, rarissimo)
+  const gf = E.filter(x => x.e?.d && x.day === x.e.d && (x.e === x.sh.eps.filter(e => e.s === x.e.s).at(-1) || (x.sh.status === 'Ended' && x.e === x.sh.eps.filter(e => e.d && e.d <= oggi()).at(-1))));
+  add('🏁', 'Gran finale', 'un finale di stagione o di serie il giorno d\'uscita · solo serie TV', gf.length ? 1 : 0, 1, gf.length ? 'Finali visti il giorno stesso:' : 'Guarda il finale di una stagione (o di una serie) il giorno in cui esce.', gf.map(x => rS(x.sh, `${epCode(x.e)} · ${fData(x.day)}`)));
   // 9. Weekend di cinema: 4 fine settimana di fila
   const wk = new Set([...E.map(x => x.day), ...F.map(x => x.day)].filter(d => [0, 6].includes(new Date(d + 'T12:00').getDay())).map(d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() === 0 ? 1 : 0)); return ymd(t); }));
   const wl = [...wk].sort(); let wr = 0, wb = 0, wbEnd = '';
