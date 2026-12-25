@@ -1305,7 +1305,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.30';
+const VERSIONE = '3.31';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1504,6 +1504,18 @@ async function caricaMM(){
     const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(C.ghUser)}/${encodeURIComponent(C.ghRepo)}/contents/imdb.json?t=${Date.now()}`, {headers:Object.assign({}, ghH(), {Accept:'application/vnd.github.raw+json'}), cache:'no-store'});
     if (r.ok){ const prima = IMDB; IMDB = await r.json(); try { localStorage.setItem('visto-imdb', JSON.stringify(IMDB)); } catch(e){} UI.vn = (UI.vn || 0) + votiNuovi(prima, IMDB, 'imdb'); }
   } catch(e){}
+}
+// 3.31: voti arrivati di notte. Prima si controllava solo quando l'app partiva da zero: sul PC (scheda nuova) succedeva sempre,
+// sull'iPhone quasi mai, perché iOS riprende l'app dal sottofondo senza ricaricarla. Ora si controlla anche al ritorno in primo piano.
+function votiDiNotte(){
+  UI.vtAt = Date.now(); UI.vn = 0;
+  caricaMM().then(() => {
+    if (!UI.vn) return;
+    const mostra = (t = 0) => { const n = D.news.find(x => x.id === `voti-${oggi()}`); if (!n || n.read) return;
+      if ($('#cele') || $('#medShow') || $('#modal').classList.contains('open') || $('#intro')){ if (t < 80) setTimeout(() => mostra(t + 1), 1500); return; }
+      n.read = true; save(); render(); votiModal(n, true); };
+    setTimeout(mostra, 1800);
+  });
 }
 // voti nuovi arrivati di notte: una novità in Io e il segno "nuovo" per una settimana
 let VNUOVI = load('visto-votinuovi') || {};
@@ -2453,9 +2465,21 @@ async function caricaRiass(sh, e, k){
 }
 
 /* ---------- SCHEDA FILM ---------- */
+// 3.31: aprendo un film "da vedere" le piattaforme si aggiornano (al massimo una volta al giorno), così la scheda dice lo stesso delle notifiche
+function aggiornaPiattFilm(id){
+  const m = D.movies[id]; if (!C.tmdb || !m || m.state !== 'todo' || typeof m.id !== 'number' || Date.now() - (m.provAt || 0) < 864e5 || UI.provIn === id) return;
+  UI.provIn = id;
+  fetchMovie(m.id).then(nu => { UI.provIn = null; const o = D.movies[id]; if (!o) return;
+    const prima = JSON.stringify((o.prov || []).map(p => p.n)), tolta = (o.prov || []).find(p => !(nu.prov || []).some(q => nomeP(q.n) === nomeP(p.n)));
+    if (tolta && !(nu.prov || []).length) o.gone = {n:tolta.n, d:oggi()}; else if ((nu.prov || []).length) delete o.gone;
+    Object.assign(o, {prov:nu.prov, rent:nu.rent, provAt:Date.now()});
+    if (prima !== JSON.stringify((o.prov || []).map(p => p.n))){ save(); if (UI.open?.type === 'movie' && UI.open.id === id && $('#sheet').classList.contains('open')) movieSheet(id, true); }
+    else { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){} }
+  }).catch(() => { UI.provIn = null; });
+}
 function movieSheet(id, keep){
   const m = D.movies[id]; if (!m) return;
-  UI.open = {type:'movie', id};
+  UI.open = {type:'movie', id}; setTimeout(() => aggiornaPiattFilm(id), 400);
   const t = oggi();
   const runtime = m.runtime ? `${Math.floor(m.runtime / 60)} h ${m.runtime % 60} min` : '';
   openSheet(`
@@ -4549,7 +4573,7 @@ async function invia(retry){
     if (D.upd !== upd) UI.ancora = true; // modificato durante l'invio: si manda anche il resto
   } catch(e){ C.syncErr = e.message; saveCfg(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ pull().then(() => checkNews(false)); setTimeout(medRecupera, 2500); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ pull().then(() => checkNews(false)); setTimeout(medRecupera, 2500); if (Date.now() - (UI.vtAt || 0) > 2 * 36e5) setTimeout(votiDiNotte, 1200); } });
 setTimeout(medRecupera, 3500); // 3.24
 
 /* ---------- INTRO: collage di locandine ---------- */
@@ -5061,14 +5085,7 @@ navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.tipo ===
   setTimeout(azioneDaLink, 900); // 2.89: ?segna= / ?apri= da Siri e Comandi Rapidi
   setTimeout(preparaCopertine, 6000);
   setTimeout(controllaImport, 1500);
-  UI.vn = 0;
-  caricaMM().then(() => { // voti arrivati di notte: alla prima apertura si mostrano subito
-    if (!UI.vn) return;
-    const mostra = (t = 0) => { const n = D.news.find(x => x.id === `voti-${oggi()}`); if (!n) return;
-      if ($('#cele') || $('#modal').classList.contains('open') || $('#intro')){ if (t < 80) setTimeout(() => mostra(t + 1), 1500); return; }
-      n.read = true; save(); render(); votiModal(n, true); };
-    setTimeout(mostra, 1800);
-  });
+  votiDiNotte();
   if (C.tmdb && Object.values(D.series).some(s => !s.tmdb || !s.itEp)) enrichAll();
   await checkNews(false);
   migGeneri().then(migPoster);
