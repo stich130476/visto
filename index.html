@@ -1328,7 +1328,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.33';
+const VERSIONE = '3.34';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2197,7 +2197,7 @@ function renderIo(){
   const mesi = Math.max(mesiAnno(y), ...[...new Set(giorni.map(g => g.slice(0, 4)))].map(mesiAnno)); // il miglior anno: un traguardo raggiunto non si perde a gennaio
   const mk = [...new Set(giorni.map(g => g.slice(0, 7)))].sort(), nm = k => +k.slice(0, 4) * 12 + +k.slice(5, 7);
   let mFila = 0, mRun = 0; mk.forEach((k, i) => { mRun = i && nm(k) - nm(mk[i - 1]) === 1 ? mRun + 1 : 1; mFila = Math.max(mFila, mRun); });
-  const generi = Object.values(gen).filter(Boolean).length;
+  const generi = Object.entries(gen).filter(([k, v]) => v && k !== 'Altro').length; // 3.34: "Altro" non è un genere (i generi veri sono 9)
   const marN = mar?.[1].n || 0;
   // traguardo: [icona, nome, descrizione, raggiunto, valore attuale, obiettivo]
   const T = (ic, t, sub, cur, goal) => [ic, t, sub, cur >= goal, cur, goal];
@@ -2215,7 +2215,7 @@ function renderIo(){
     ['🔥','Costanza', [[7,'🔥','Abitudinario','7 giorni di fila'], [30,'🗓️','Mese da record','30 giorni di fila']].map(([g, ic, t, sub]) => [ic, t, sub, streak >= g, streak >= g ? streak : incorso, g])],
     ['✍️','Commenti', scala(commenti, [[10,'✍️','Critico'],[30,'📝','Recensore'],[100,'📚','Penna d\'oro']], g => `${g} commenti`)],
     ['🥇','Medaglie d\'oro', scala(medagliere(sfide()).ori, [[1,'🥇','Primo oro'],[3,'🏅','Tris d\'oro'],[6,'🎖️','Semestre d\'oro'],[12,'👑','Anno d\'oro']], g => `${g} mes${g === 1 ? 'e' : 'i'} tutto d'oro`)],
-    ['🌍','Varietà', [T('🌍','Esploratore','6 generi diversi',generi,6), T('🧭','Onnivoro','tutti i 10 generi',generi,10)]]];
+    ['🌍','Varietà', [T('🌍','Esploratore','6 generi diversi',generi,6), T('🧭','Onnivoro','tutti i 9 generi',generi,9)]]];
   const SINGLE = [T('🦉','Nottambulo','un episodio o un film dopo mezzanotte · film e serie TV',+notturno,1), T('⏱️','Puntuale','un episodio il giorno d\'uscita · solo serie TV',+puntuale,1),
     T('⭐','Pignolo','25 voti dati · film e serie TV',votati,25), T('🌟','Cinque stelle','10 titoli da 5 stelle · film e serie TV',cinque,10), T('🔁','Dodici mesi di fila','12 mesi consecutivi, anche a cavallo di due anni · film e serie TV',mFila,12), T('📅','Anno pieno','tutti i 12 mesi da gennaio a dicembre · film e serie TV',mesi,12)];
   const SF = sfide(); UI.sf = SF;
