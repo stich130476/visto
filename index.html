@@ -802,8 +802,8 @@ html[data-theme=light] .amenu button.red{color:#c3352c}
 @media (prefers-reduced-motion:reduce){.badge.won::after,.tier.done::after,.mcard2.ok::after{animation:none;opacity:0}}
 .trdh.grigio{filter:grayscale(1)}
 .tier.lock{filter:grayscale(1)}
-.badge.off .tx{filter:blur(4.5px);opacity:.45;user-select:none;pointer-events:none}
-.badge.off i{filter:grayscale(1) blur(1.5px);opacity:.45}
+.badge.off .tx{opacity:.6} /* 3.35: le sfide si leggono sempre (in grigio): non puoi sfidare quello che non vedi; sfocati restano solo i livelli futuri */
+.badge.off i{filter:grayscale(1);opacity:.5}
 .badge .lk{color:var(--txt);font-weight:700;font-size:12px;margin-top:3px;letter-spacing:.02em}.badge .lk b{color:var(--txt)}
 .tier.lock>b,.tier.lock>small{filter:blur(4px);user-select:none}
 .tfam{margin-bottom:10px}
@@ -1328,7 +1328,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.34';
+const VERSIONE = '3.35';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
