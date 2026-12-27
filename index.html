@@ -779,10 +779,20 @@ html[data-theme=light] .amenu button.red{color:#c3352c}
 .pgrid button.on{border-color:#ff9a4d}
 .pgrid img{width:100%;height:100%;object-fit:cover}
 .badges{display:flex;flex-wrap:wrap;gap:8px}
+.badges>.badge{flex:1 1 100%}
 .badge{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--card2);font-size:13px;font-weight:600}
 .badge i{font-style:normal;font-size:20px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--grad)}
 .badge.off{opacity:.6}.badge.off i{background:var(--card);filter:grayscale(1)}
 .badge small{display:block;font-weight:500;color:var(--mut);font-size:11px}
+/* 3.32: sfide e livelli non ancora sbloccati "in penombra": si vede che ci sono, ma non si leggono finché non li conquisti */
+.badge .tx{font-style:normal;display:block}
+.badge.off{opacity:1;filter:grayscale(1);background:color-mix(in srgb,var(--card2) 70%,transparent)}
+.trdh.grigio{filter:grayscale(1)}
+.tier.lock{filter:grayscale(1)}
+.badge.off .tx{filter:blur(4.5px);opacity:.45;user-select:none;pointer-events:none}
+.badge.off i{filter:grayscale(1) blur(1.5px);opacity:.45}
+.badge .lk{color:var(--txt);font-weight:700;font-size:12px;margin-top:3px;letter-spacing:.02em}.badge .lk b{color:var(--txt)}
+.tier.lock>b,.tier.lock>small{filter:blur(4px);user-select:none}
 .tfam{margin-bottom:10px}
 .ynav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .ynav button{padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.12);font-weight:700;font-size:14px;color:inherit}
@@ -1305,7 +1315,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.31';
+const VERSIONE = '3.32';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2222,7 +2232,7 @@ function renderIo(){
     ${(() => { const M = medagliere(SF); return `<button class="medrow" data-act="album"><div class="mrh"><span>🏅 Medagliere ${M.anni[0].y}</span><em>${M.ori} or${M.ori === 1 ? 'o' : 'i'} · ${M.arg} argent${M.arg === 1 ? 'o' : 'i'} · ${M.bro} bronz${M.bro === 1 ? 'o' : 'i'} ›</em></div>
       <div class="mrs">${M.anni[0].mesi.map(x => `<div class="ms ${x.cur ? 'cur' : ''}">${medaglia(x.n, x.m, 30, x.fut || !x.b)}<small>${MESI[x.m].slice(0, 3)}</small></div>`).join('')}</div></button>`; })()}
     <div class="tfh" style="margin-top:14px"><span>🎯 Sfide</span><em>${SINGLE.filter(b => b[3]).length} di ${SINGLE.length}</em></div>
-    <div class="badges">${SINGLE.map(([ic, t, sub, ok, cur, goal]) => `<button class="badge ${ok ? '' : 'off'}" data-act="troDet" data-f="${esc(t)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><span>${t}<small>${sub}${!ok && goal > 1 ? ` · <b style="color:var(--a2)">${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</b>` : ''}</small></span></button>`).join('')}</div></div>`;
+    <div class="badges">${SINGLE.map(([ic, t, sub, ok, cur, goal]) => `<button class="badge ${ok ? '' : 'off'}" data-act="troDet" data-f="${esc(t)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><span><em class="tx">${t}<small>${sub}</small></em>${ok ? '' : `<small class="lk">🔒 Da sbloccare${goal > 1 && cur > 0 ? ` · <b>${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</b>` : ''}</small>`}</span></button>`).join('')}</div></div>`;
   return `<h1 class="big">Io</h1><div class="sub">Il tuo divano, in numeri</div>
   ${C.archivio ? `<div class="box" style="border-color:rgba(125,107,255,.5);margin-bottom:14px"><p class="plot" style="font-size:14px">🗂️ <b>Modalità archivio attiva.</b> Quello che spunti adesso conta nei totali ma non nelle statistiche di periodo (anno, mesi, abitudini). Quando hai finito di inserire il passato, disattivala in Impostazioni.</p></div>` : ''}
   <div class="cart fadein"><div class="st-beam"></div><div class="cart-top"><div class="st-k">${perAnno ? `Dal 1° gennaio ${y} a oggi` : 'Dal primo ciak a oggi'}</div>
@@ -3317,7 +3327,7 @@ function troModal(d){
       for (let i = 1; i <= 12; i++){ const k = `${y}-${String(i).padStart(2, '0')}`, f = seen.filter(m => (m.seenAt || '').startsWith(k)).sort((a, b) => a.seenAt.localeCompare(b.seenAt))[0], e = datati.find(x => giornoDi(x.ts).startsWith(k));
         const nm = MESI[i - 1]; if (f && (!e || f.seenAt <= giornoDi(e.ts))) rows.push(rM(f, `<b style="color:var(--a2)">${nm}</b> · ${fData(f.seenAt)}`)); else if (e) rows.push(rS(e.sh, `<b style="color:var(--a2)">${nm}</b> · ${eTx(e)}`)); } break; }
   }
-  $('#mcard').innerHTML = `<div class="trdh"><i class="${ok ? '' : 'off'}">${d.ic}</i><div><div class="k">${ok ? 'Traguardo raggiunto' : 'Da raggiungere'}</div><h4>${esc(d.t)}</h4><p>${esc(d.s)}</p></div></div>
+  $('#mcard').innerHTML = `<div class="trdh${ok ? '' : ' grigio'}"><i class="${ok ? '' : 'off'}">${d.ic}</i><div><div class="k">${ok ? 'Traguardo raggiunto' : 'Da raggiungere'}</div><h4>${esc(d.t)}</h4><p>${esc(d.s)}</p></div></div>
     ${tx ? `<p class="trdt">${tx}</p>` : ''}${lista(rows)}<div class="mrow"><button class="btn ghost" data-act="closeModal">Chiudi</button></div>`;
   $('#modal').classList.add('open');
 }
