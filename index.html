@@ -786,7 +786,20 @@ html[data-theme=light] .amenu button.red{color:#c3352c}
 .badge small{display:block;font-weight:500;color:var(--mut);font-size:11px}
 /* 3.32: sfide e livelli non ancora sbloccati "in penombra": si vede che ci sono, ma non si leggono finché non li conquisti */
 .badge .tx{font-style:normal;display:block}
+/* 3.33: tre stati. Raggiunti: colori e luccichio. In corso: leggibili, senza colori. Da sbloccare: sfocati. */
 .badge.off{opacity:1;filter:grayscale(1);background:color-mix(in srgb,var(--card2) 70%,transparent)}
+.badges .badge.off.prog .tx{filter:none;opacity:.85}.badges .badge.off.prog i{filter:none;opacity:.7}
+.tier.next,.mcard2:not(.ok){filter:grayscale(1)}
+.badge.won,.tier.done,.mcard2.ok{position:relative;overflow:hidden}
+.badge.won::after,.tier.done::after,.mcard2.ok::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(110deg,transparent 43%,rgba(255,255,255,.7) 49%,rgba(255,226,160,.45) 52%,transparent 58%);background-size:260% 100%;
+  animation:luccica 7s ease-in-out infinite}
+.badge.won i,.tier.done>i,.mcard2.ok>i{box-shadow:0 0 0 2px rgba(255,214,140,.55),0 6px 18px rgba(255,140,60,.45)}
+/* un riflesso alla volta, non tutti insieme */
+.badge.won:nth-child(3n+2)::after,.tier.done:nth-child(even)::after,.mcard2.ok:nth-child(2)::after{animation-delay:1.3s}
+.badge.won:nth-child(3n)::after,.mcard2.ok:nth-child(3)::after{animation-delay:2.6s}
+@keyframes luccica{0%,62%{background-position:130% 0}100%{background-position:-130% 0}}
+@media (prefers-reduced-motion:reduce){.badge.won::after,.tier.done::after,.mcard2.ok::after{animation:none;opacity:0}}
 .trdh.grigio{filter:grayscale(1)}
 .tier.lock{filter:grayscale(1)}
 .badge.off .tx{filter:blur(4.5px);opacity:.45;user-select:none;pointer-events:none}
@@ -1315,7 +1328,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.32';
+const VERSIONE = '3.33';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -2232,7 +2245,7 @@ function renderIo(){
     ${(() => { const M = medagliere(SF); return `<button class="medrow" data-act="album"><div class="mrh"><span>🏅 Medagliere ${M.anni[0].y}</span><em>${M.ori} or${M.ori === 1 ? 'o' : 'i'} · ${M.arg} argent${M.arg === 1 ? 'o' : 'i'} · ${M.bro} bronz${M.bro === 1 ? 'o' : 'i'} ›</em></div>
       <div class="mrs">${M.anni[0].mesi.map(x => `<div class="ms ${x.cur ? 'cur' : ''}">${medaglia(x.n, x.m, 30, x.fut || !x.b)}<small>${MESI[x.m].slice(0, 3)}</small></div>`).join('')}</div></button>`; })()}
     <div class="tfh" style="margin-top:14px"><span>🎯 Sfide</span><em>${SINGLE.filter(b => b[3]).length} di ${SINGLE.length}</em></div>
-    <div class="badges">${SINGLE.map(([ic, t, sub, ok, cur, goal]) => `<button class="badge ${ok ? '' : 'off'}" data-act="troDet" data-f="${esc(t)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><span><em class="tx">${t}<small>${sub}</small></em>${ok ? '' : `<small class="lk">🔒 Da sbloccare${goal > 1 && cur > 0 ? ` · <b>${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</b>` : ''}</small>`}</span></button>`).join('')}</div></div>`;
+    <div class="badges">${SINGLE.map(([ic, t, sub, ok, cur, goal]) => `<button class="badge ${ok ? 'won' : cur > 0 ? 'off prog' : 'off lockd'}" data-act="troDet" data-f="${esc(t)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><span><em class="tx">${t}<small>${sub}</small></em>${ok ? '' : cur > 0 ? `<small class="lk">In corso${goal > 1 ? ` · <b>${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</b>` : ''}</small>` : '<small class="lk">🔒 Da sbloccare</small>'}</span></button>`).join('')}</div></div>`;
   return `<h1 class="big">Io</h1><div class="sub">Il tuo divano, in numeri</div>
   ${C.archivio ? `<div class="box" style="border-color:rgba(125,107,255,.5);margin-bottom:14px"><p class="plot" style="font-size:14px">🗂️ <b>Modalità archivio attiva.</b> Quello che spunti adesso conta nei totali ma non nelle statistiche di periodo (anno, mesi, abitudini). Quando hai finito di inserire il passato, disattivala in Impostazioni.</p></div>` : ''}
   <div class="cart fadein"><div class="st-beam"></div><div class="cart-top"><div class="st-k">${perAnno ? `Dal 1° gennaio ${y} a oggi` : 'Dal primo ciak a oggi'}</div>
