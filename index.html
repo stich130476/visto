@@ -1289,6 +1289,21 @@ a.cal-r{color:inherit;text-decoration:none}
 .cart-seg button{padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;color:inherit;opacity:.75;background:none;border:0}
 .cart-seg button.on{background:var(--grad);color:#1a1020;opacity:1}
 .cart-cfr{position:relative;margin-top:12px;font-size:13px;opacity:.85}
+
+/* 3.36: ritocchi per il computer */
+.m2{columns:auto!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.m2>.mcol{min-width:0}.m2>.mcol>.box{margin:0 0 16px}
+@media (max-width:1023px){.m2{display:block}}
+.sbf span{white-space:nowrap;display:inline-block;margin-right:7px}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  #app>.top{margin-top:18px;pointer-events:none}#app>.top button{pointer-events:auto}
+  #app>.top:has(+h1.big){margin-bottom:-60px}
+  #app>.top+h1.big{margin-top:0;padding-top:6px;font-size:40px}
+  #app>h1.big+.news{margin-top:22px}
+  #app>.recrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 16px;overflow:visible;margin:0;padding:0 0 6px}
+  #app>.recrow .pc-it{width:auto}
+}
+@media (min-width:1700px) and (hover:hover) and (pointer:fine){#app>.recrow{grid-template-columns:repeat(12,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1318,7 +1333,7 @@ a.cal-r{color:inherit;text-decoration:none}
   <button data-act="tab" data-t="film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/></svg>Film</button>
   <button class="plus" data-act="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sbl">Cerca e aggiungi</span></button>
   <button data-act="tab" data-t="io"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Io</button>
-  <div class="sbf"><kbd>/</kbd> cerca · <kbd>Esc</kbd> chiude · <kbd>1</kbd>–<kbd>4</kbd> sezioni<br><b>Stefano Fasolato</b> 🖤💙</div>
+  <div class="sbf"><span><kbd>/</kbd> cerca</span> <span><kbd>Esc</kbd> chiude</span> <span><kbd>1</kbd>–<kbd>4</kbd> sezioni</span><br><b>Stefano Fasolato</b> 🖤💙</div>
 </nav>
 
 <div class="sheet" id="sheet"><div class="inner" id="sheetIn"></div></div>
@@ -1328,7 +1343,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.35';
+const VERSIONE = '3.36';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1654,10 +1669,23 @@ function render(){
   const body = UI.tab === 'oggi' ? renderOggi() : UI.tab === 'serie' ? renderSerie() : UI.tab === 'film' ? renderFilm() : renderIo();
   $('#app').innerHTML = top + body; // 2.85: le novità e "Stasera" stanno in Oggi
   if (UI.fq) filtraVisti();
+  document.querySelectorAll('#app .iog, #app .setg').forEach(dueColonne);
   syncDot();
   requestAnimationFrame(() => document.querySelectorAll('.tpath').forEach(p => { const n = p.querySelector('.next'); if (n) p.scrollLeft = Math.max(0, n.offsetLeft - p.offsetLeft - 110); }));
 }
 
+// 3.36: Io su computer e iPad in orizzontale — due colonne vere, che partono alla stessa altezza (con le colonne automatiche Safari abbassava la seconda)
+function dueColonne(g){
+  if (innerWidth < 1024) return;
+  const el = [...g.children], c = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'mcol'; return d; });
+  g.classList.add('m2'); g.append(...c);
+  c[0].append(...el);
+  // altezze vere, poi la divisione più equilibrata tenendo il primo riquadro a sinistra e il secondo a destra
+  const h = el.map(x => x.offsetHeight + 16), n = Math.min(el.length, 12), tot = h.reduce((q, x) => q + x, 0);
+  let best = 2, bd = Infinity;
+  for (let m = 2; m < 1 << n; m += 4){ let r = 0; for (let i = 0; i < n; i++) if (m >> i & 1) r += h[i]; const d = Math.abs(tot - 2 * r); if (d < bd){ bd = d; best = m; } }
+  el.forEach((x, i) => { if (best >> i & 1) c[1].append(x); });
+}
 // Novità da leggere. Gli avvisi "in arrivo" spariscono quando la data è passata (l'episodio è già uscito)
 // e dicono sempre il giorno giusto (oggi, domani…), non quello calcolato quando sono nati.
 function newsAttive(){
@@ -2247,7 +2275,7 @@ function renderIo(){
     <div class="tfh" style="margin-top:14px"><span>🎯 Sfide</span><em>${SINGLE.filter(b => b[3]).length} di ${SINGLE.length}</em></div>
     <div class="badges">${SINGLE.map(([ic, t, sub, ok, cur, goal]) => `<button class="badge ${ok ? 'won' : cur > 0 ? 'off prog' : 'off lockd'}" data-act="troDet" data-f="${esc(t)}" data-t="${esc(t)}" data-ic="${ic}" data-s="${esc(sub)}" data-g="${goal}" data-ok="${ok ? 1 : ''}"><i>${ic}</i><span><em class="tx">${t}<small>${sub}</small></em>${ok ? '' : cur > 0 ? `<small class="lk">In corso${goal > 1 ? ` · <b>${fmtN(Math.min(cur, goal))}/${fmtN(goal)}</b>` : ''}</small>` : '<small class="lk">🔒 Da sbloccare</small>'}</span></button>`).join('')}</div></div>`;
   return `<h1 class="big">Io</h1><div class="sub">Il tuo divano, in numeri</div>
-  ${C.archivio ? `<div class="box" style="border-color:rgba(125,107,255,.5);margin-bottom:14px"><p class="plot" style="font-size:14px">🗂️ <b>Modalità archivio attiva.</b> Quello che spunti adesso conta nei totali ma non nelle statistiche di periodo (anno, mesi, abitudini). Quando hai finito di inserire il passato, disattivala in Impostazioni.</p></div>` : ''}
+  ${C.archivio ? `<div class="box" style="border-color:rgba(125,107,255,.5);margin-bottom:14px"><p class="plot" style="font-size:14px">🗂️ <b>Modalità archivio attiva.</b> Quello che spunti adesso conta nei totali ma non nelle statistiche di periodo (anno, mesi, abitudini). Vale solo per questo dispositivo.</p><button class="btn small" style="margin-top:12px" data-act="toggleArch">Disattiva qui</button></div>` : ''}
   <div class="cart fadein"><div class="st-beam"></div><div class="cart-top"><div class="st-k">${perAnno ? `Dal 1° gennaio ${y} a oggi` : 'Dal primo ciak a oggi'}</div>
       <div class="cart-seg"><button class="${perAnno ? '' : 'on'}" data-act="ioPer" data-p="sempre">Da sempre</button><button class="${perAnno ? 'on' : ''}" data-act="ioPer" data-p="anno">Nel ${y}</button></div></div>
     ${perAnno ? `<div class="cart-big">${fmtN(Math.round((epMinY + fMinY) / 60))}<small>ore davanti allo schermo nel ${y}</small></div>
@@ -4210,7 +4238,7 @@ const A = {
     let t = ''; try { t = (await navigator.clipboard.readText() || '').trim(); } catch(e){}
     if (!t.startsWith('VISTO1:')) return toast('Negli appunti non ci sono le chiavi di Visto!: copiale prima dalla vecchia app');
     let c; try { c = JSON.parse(decodeURIComponent(escape(atob(t.slice(7))))); } catch(e){ return toast('Le chiavi copiate non sono leggibili'); }
-    Object.assign(C, {ghUser:c.u, ghRepo:c.r || 'visto-dati', ghToken:c.t, sha:''}); delete C.base; if (c.k) C.tmdb = c.k; saveCfg();
+    Object.assign(C, {ghUser:c.u, ghRepo:c.r || 'visto-dati', ghToken:c.t, sha:'', archivio:false}); delete C.base; if (c.k) C.tmdb = c.k; saveCfg();
     toast('Ritrovo i tuoi dati…'); await pull(true); render();
     toast(C.syncErr ? 'Errore: ' + esc(C.syncErr) : '✅ Bentornato! Hai ritrovato tutto');
     try { await navigator.clipboard.writeText(''); } catch(e){}
