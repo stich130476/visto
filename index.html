@@ -1343,7 +1343,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.36';
+const VERSIONE = '3.37';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1549,8 +1549,14 @@ function votiDiNotte(){
   UI.vtAt = Date.now(); UI.vn = 0;
   caricaMM().then(() => {
     if (!UI.vn) return;
-    const mostra = (t = 0) => { const n = D.news.find(x => x.id === `voti-${oggi()}`); if (!n || n.read) return;
+    // 3.37: "già vista" si ricorda su QUESTO dispositivo. Prima si usava n.read, che viaggia con la sincronizzazione:
+    // il primo dispositivo aperto (PC o iPad) la segnava letta e il telefono, ricevendola, non la mostrava mai.
+    const mostra = (t = 0) => { const n = D.news.find(x => x.id === `voti-${oggi()}`); if (!n) return;
+      let visti = {}; try { visti = JSON.parse(localStorage.getItem('visto-votiVisti') || '{}'); } catch(e){}
+      if ((visti[n.id] || 0) >= (n.keys || []).length) return;
       if ($('#cele') || $('#medShow') || $('#modal').classList.contains('open') || $('#intro')){ if (t < 80) setTimeout(() => mostra(t + 1), 1500); return; }
+      visti[n.id] = (n.keys || []).length; for (const k of Object.keys(visti)) if (k < `voti-${addDays(oggi(), -10)}`) delete visti[k];
+      try { localStorage.setItem('visto-votiVisti', JSON.stringify(visti)); } catch(e){}
       n.read = true; save(); render(); votiModal(n, true); };
     setTimeout(mostra, 1800);
   });
@@ -1558,7 +1564,7 @@ function votiDiNotte(){
 // voti nuovi arrivati di notte: una novità in Io e il segno "nuovo" per una settimana
 let VNUOVI = load('visto-votinuovi') || {};
 function votiNuovi(prima, dopo, fonte){
-  if (!prima || !Object.keys(prima).length) return; // primo caricamento su questo dispositivo: niente festa
+  if (!prima || !Object.keys(prima).length) return 0; // primo caricamento su questo dispositivo: niente festa (3.37: 0, non undefined, che rendeva NaN il conteggio)
   const titolo = k => k[0] === 'm' ? D.movies[k.slice(1)] : D.series[k.slice(1)];
   const nuovi = Object.keys(dopo).filter(k => titolo(k) && (fonte === 'mm' ? dopo[k]?.voto && !prima[k]?.voto : dopo[k]?.v && !prima[k]?.v && !MM[k]?.voto));
   if (!nuovi.length) return 0;
