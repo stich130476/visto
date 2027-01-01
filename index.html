@@ -1343,7 +1343,7 @@ a.cal-r{color:inherit;text-decoration:none}
 
 <script>
 'use strict';
-const VERSIONE = '3.37';
+const VERSIONE = '3.38';
 const KEY = 'visto-dati', CFG = 'visto-cfg', POSTERS = 'visto-poster';
 const IMG = 'https://image.tmdb.org/t/p/';
 const $ = s => document.querySelector(s);
@@ -1568,9 +1568,14 @@ function votiNuovi(prima, dopo, fonte){
   const titolo = k => k[0] === 'm' ? D.movies[k.slice(1)] : D.series[k.slice(1)];
   const nuovi = Object.keys(dopo).filter(k => titolo(k) && (fonte === 'mm' ? dopo[k]?.voto && !prima[k]?.voto : dopo[k]?.v && !prima[k]?.v && !MM[k]?.voto));
   if (!nuovi.length) return 0;
-  const ora = Date.now(); nuovi.forEach(k => VNUOVI[k] = {at:ora, f:fonte});
+  const ora = Date.now(); nuovi.forEach(k => VNUOVI[k] = {at:Math.min(ora, dopo[k]?.at || ora), f:fonte});
   Object.keys(VNUOVI).forEach(k => { if (ora - VNUOVI[k].at > 7 * 864e5) delete VNUOVI[k]; });
   try { localStorage.setItem('visto-votinuovi', JSON.stringify(VNUOVI)); } catch(e){}
+  // 3.38: nella finestra "Arrivati stanotte" solo i voti trovati davvero nelle ultime 36 ore (data scritta dal controllo notturno).
+  // Un dispositivo rimasto chiuso qualche giorno non ripropone più quelli vecchi, già visti altrove: restano solo col segno "nuovo".
+  const recenti = nuovi.filter(k => ora - (dopo[k]?.at || ora) < 36 * 36e5);
+  if (!recenti.length) return 0;
+  nuovi.length = 0; nuovi.push(...recenti);
   const oggiK = oggi(), id = `voti-${oggiK}`, ex = D.news.find(n => n.id === id), tutti = [...new Set([...(ex?.keys || []), ...nuovi])];
   const it = titolo(tutti[0]), img = tutti[0][0] === 'm' ? movImg(it) : showImg(it), nome = x => x[0] === 'm' ? titolo(x).title : showName(titolo(x));
   const n = {id, ref:'voti', kind:'new', keys:tutti, img, d:oggiK, k:'Nuovi voti', t:`${tutti.length} nuov${tutti.length === 1 ? 'o voto' : 'i voti'} ${fonte === 'mm' ? 'MYmovies' : ''}`.trim(),
